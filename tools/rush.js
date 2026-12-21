@@ -3,9 +3,9 @@
 const SELF = '자차';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-// post(body) -> 응답 객체. busy면 조금씩 무작위로 쉬었다가 최대 60초까지 다시 보낸다.
+// post(body) -> 응답 객체. busy면 조금씩 무작위로 쉬었다가 최대 4분까지 다시 보낸다(앱과 같게).
 async function rush(post, optionId, n, opt = {}) {
-  const maxMs = opt.maxMs || 60000, nap = opt.nap == null ? 300 : opt.nap;
+  const maxMs = opt.maxMs || 240000, nap = opt.nap == null ? 300 : opt.nap;
   const call = async body => {
     const t0 = Date.now();
     for (;;) {
@@ -45,8 +45,9 @@ module.exports = { rush };
 if (require.main === module) {
   const [url, id, n] = process.argv.slice(2);
   if (!url || !id || !(Number(n) > 0)) { console.log('사용법: node tools/rush.js <SCRIPT_URL> <optionId> <n>'); process.exit(2); }
-  const post = body => fetch(url, { method: 'POST', body: JSON.stringify(body) }).then(r => r.json());
-  rush(post, id, Number(n)).then(r => {
+  // 동시 실행 한도(약 30)를 넘으면 구글이 JSON 대신 오류 페이지를 준다. 앱처럼 busy로 보고 다시 보낸다
+  const post = body => fetch(url, { method: 'POST', body: JSON.stringify(body) }).then(r => r.json()).catch(() => ({ busy: true }));
+  rush(post, id, Number(n), { nap: 3000 }).then(r => {
     console.log(`성공 ${r.success} / 정원 ${r.cap == null ? '무제한' : r.cap}`);
     console.log(`full ${r.full}, 그 밖: ${JSON.stringify(r.other)}`);
     console.log('시험이 끝났으면 버스 신청 탭에서 이름이 시험01, 시험02… 인 줄을 지워 주세요.');

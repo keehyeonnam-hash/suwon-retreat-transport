@@ -74,15 +74,17 @@ async function send(body) {
   return res.json();
 }
 
-// {busy}나 네트워크 오류면 1~3초 무작위 간격으로 최대 60초 다시 보낸다. 그동안 "처리 중"만 보여 주고 입력은 그대로 둔다
+// {busy}나 네트워크 오류(동시 실행 한도를 넘으면 구글이 오류 페이지를 준다)면 2~5초 무작위 간격으로 최대 4분 다시 보낸다.
+// 서버는 자리 잡기·신청을 한 명씩 처리해 1분에 20~30명이라, 100명이 몰리면 4분쯤 걸린다(2026-12-21 실제 시험). 입력은 그대로 둔다
 async function api(body) {
-  const until = Date.now() + 60000;
+  const until = Date.now() + 240000;
   S.pending = true; busy(true);
   try {
     for (;;) {
       try { const r = await send(body); if (r && !r.busy) return r; } catch (e) { /* 다시 보낸다 */ }
       if (Date.now() > until) return { netFail: true };
-      await sleep(1000 + Math.random() * 2000);
+      document.getElementById('busy').textContent = '신청하는 사람이 많아 순서대로 처리하고 있어요. 이 화면을 닫지 말고 기다려 주세요';
+      await sleep(2000 + Math.random() * 3000);
     }
   } finally { S.pending = false; busy(false); }
 }

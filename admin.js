@@ -11,14 +11,14 @@ const WAYS = ['수원역 버스', '천안아산역 셔틀', '자차', '아직 �
 let S = { st: null, side: 'go', msg: '', errs: {}, typed: null, pending: false };
 let focusSel = ''; // 다시 그린 뒤 키보드 초점을 돌려줄 곳
 
-// app.js의 send/api와 같은 방식(복사): {busy}·네트워크 오류면 1~3초 간격으로 최대 60초 다시 보낸다
+// app.js의 send/api와 같은 방식(복사): {busy}·네트워크 오류면 2~5초 간격으로 최대 4분 다시 보낸다
 async function send(body) {
   if (MOCK) return window.MockServer.call(body);
   const res = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(body) }); // 머리글 없이: CORS 사전 요청 없음
   return res.json();
 }
 async function api(body) {
-  const until = Date.now() + 60000;
+  const until = Date.now() + 240000;
   S.pending = true; $('busy-bar').hidden = false;
   try {
     for (;;) {
@@ -28,7 +28,7 @@ async function api(body) {
         if (r && !r.busy) return r;
       } catch (e) { /* 다시 보낸다 */ }
       if (Date.now() > until) return { netFail: true };
-      await sleep(1000 + Math.random() * 2000);
+      await sleep(2000 + Math.random() * 3000);
     }
   } finally { S.pending = false; $('busy-bar').hidden = true; }
 }
