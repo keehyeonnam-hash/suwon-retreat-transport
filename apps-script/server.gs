@@ -249,7 +249,8 @@ function adminState_() {
 function adminSettings_(b) {
   const c = Core.checkSettings(b, dispatch_().options.some(o => o.dir !== 'both'));
   if (!c.ok) return c;
-  const sh = sheet_(DISPATCH_TAB), at = { start: 'B1', end: 'B2', signupOn: 'E1', surveyOn: 'E2' };
+  const sh = sheet_(DISPATCH_TAB), at = { start: 'B1', end: 'B2', signupOn: 'E1', surveyOn: 'E2', notice: 'B4' };
+  if ('notice' in c.v) sh.getRange('A4').setValue(Core.LABELS.notice); // setup을 다시 돌리지 않아도 이름표가 생기게
   Object.keys(c.v).forEach(k => sh.getRange(at[k]).setValue(c.v[k]));
   return { ok: true };
 }
@@ -300,6 +301,7 @@ function setup() {
     dp.getRange('A1:A3').setValues([[Core.LABELS.start], [Core.LABELS.end], [Core.LABELS.hold]]);
     dp.getRange('B3').setValue(5);
   }
+  if (dp.getRange('A4').getValue() === '') dp.getRange('A4').setValue(Core.LABELS.notice); // B4: 비우면 기본 공지
   dp.getRange('B1:B2').setNumberFormat('yyyy-mm-dd hh:mm')
     .setDataValidation(SpreadsheetApp.newDataValidation().requireDate().setAllowInvalid(false).setHelpText('달력에서 날짜를 고른 뒤 시각을 적어 주세요. 비우면 제한 없음').build());
   if (dp.getRange('A5').getValue() === '') dp.getRange('A5:E5').setValues([Core.DISPATCH_HEAD.slice(0, 5)]);

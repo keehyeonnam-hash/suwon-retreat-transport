@@ -88,6 +88,10 @@ ${sw('signupOn', '이동 신청', g.signupOn, g.signupOn ? '열림' : '닫힘 ·
 <label class="fld ${S.errs.dates ? 'bad' : ''}"><span>마감</span><input id="d-end" type="datetime-local" value="${S.errs.dates && S.typed ? S.typed[1] : toLocal(g.end)}"></label></div>
 ${S.errs.dates ? `<em class="err" role="alert">${MSG.order}</em>` : ''}
 <span class="hint">시작·마감을 넣어 두면 그 시간에 저절로 열리고 닫혀요(비우면 제한 없음). 스위치로 언제든 바로 열거나 닫을 수 있어요. 신청은 배차 편이 하나 이상 있어야 열려요.</span></section>
+<section class="card"><h2>신청 시작 공지</h2>
+<span class="hint">학생이 '이동 신청하기'를 누르면 팝업으로 먼저 보여요. 비우면 기본 안내가 나가요.</span>
+<label class="fld"><span>공지 내용 (${Core.NOTICE_MAX}자까지)</span><textarea id="notice" maxlength="${Core.NOTICE_MAX}" rows="5" placeholder="기본 안내: ${esc(Core.DEFAULT_NOTICE)}">${esc(g.notice || '')}</textarea></label>
+<button class="btn main" id="saveNotice">공지 저장</button></section>
 <section class="card"><div class="row"><h2>탑승 여부 조사 결과</h2><button class="btn link" id="flip">${side === 'go' ? '오는 날 보기' : '가는 날 보기'}</button></div>
 <span class="hint">${sv.total}명 응답 · ${side === 'go' ? '가는 날' : '오는 날'} 기준</span>${bars(WAYS, way)}
 ${side === 'go' ? `<b style="font-size:13px">셔틀 타는 분의 천안아산역 도착 시간</b>${bars(ARRIVE, sv.arrive, true)}` : ''}
@@ -162,6 +166,7 @@ document.addEventListener('click', async e => {
   if (t.id === 'out') { sessionStorage.removeItem(KEY); S = { st: null, side: 'go', msg: '', errs: {} }; return render(); }
   if (t.id === 'flip') { focusSel = '#flip'; S.side = S.side === 'go' ? 'back' : 'go'; return render(); }
   if (t.id === 'add') { focusSel = '#add'; return slotDialog(); }
+  if (t.id === 'saveNotice') { focusSel = '#saveNotice'; return save({ action: 'adminSettings', notice: $('notice').value }); }
   if (t.dataset.edit) { focusSel = `[data-edit="${t.dataset.edit}"]`; return slotDialog(findSlot(t.dataset.edit)); }
   if (t.dataset.del) {
     focusSel = '#add'; // 지운 줄은 사라지므로 다음 누를 곳으로

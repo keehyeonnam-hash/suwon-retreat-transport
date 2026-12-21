@@ -352,13 +352,24 @@ assert.strictEqual(C.parseSignups([[], ['a|b', '', 'a|b|01011112222']])[0].phone
   assert.deepStrictEqual(C.checkSettings({ signupOn: true }, false), { ok: false, reason: 'noSlots' });
   assert.strictEqual(C.checkSettings({ signupOn: false }, false).ok, true);
   assert.deepStrictEqual(C.checkSettings({ start: 'x' }, true), { ok: false, reason: 'bad_start' });
+  // 신청 시작 공지: 글자만, 500자까지, 수식 막기, 비우면 '' 
+  assert.deepStrictEqual(C.checkSettings({ notice: '  버스는 9시 20분까지 \n수원역 4번 출구 ' }, false), { ok: true, v: { notice: '버스는 9시 20분까지 \n수원역 4번 출구' } });
+  assert.deepStrictEqual(C.checkSettings({ notice: '' }, false), { ok: true, v: { notice: '' } });
+  assert.strictEqual(C.checkSettings({ notice: '=HYPERLINK("x")' }, false).v.notice, "'=HYPERLINK(\"x\")");
+  assert.deepStrictEqual(C.checkSettings({ notice: 'ㄱ'.repeat(501) }, false), { ok: false, reason: 'bad_notice' });
+  assert.deepStrictEqual(C.checkSettings({ notice: 5 }, false), { ok: false, reason: 'bad_notice' });
+  const nd = C.parseDispatch([['신청 접수 시작', ''], ['신청 마감', ''], ['자리 잡아 두는 시간(분)', 5], ['신청 시작 공지', ' 공지예요 ']]);
+  assert.strictEqual(nd.settings.notice, '공지예요');
+  assert.strictEqual(C.statusView(nd, [], [], 0).notice, '공지예요');
+  assert.strictEqual(C.adminView(nd, [], [], []).settings.notice, '공지예요');
+  assert.strictEqual(C.parseDispatch([]).settings.notice, '');
   assert.deepStrictEqual(C.checkSettings({ surveyOn: 'true' }, true), { ok: false, reason: 'bad_surveyOn' });
   const d = C.parseDispatch([['신청 접수 시작', new Date('2026-12-22T01:00:00Z'), '', '이동 신청 열기', true], ['신청 마감', '', '', '탑승 여부 조사 열기', false], [], [],
     ['방향', '수단', '출발 시각', '출발 장소', '정원'], ['왕복', '버스', '9:30', '수원', 20], ['수련회장으로', '셔틀', '10:00', '천안아산역', '']]);
   const [R, S10] = d.options.map(o => o.id);
   const av = C.adminView(d, [['왕복', '버스', '9:30', '수원', '20명'], ['', '', '', '', ''], ['수련회장으로', '셔틀', '10:00', '천안아산역', '']],
     [{ go: R, back: R, status: '신청' }, { go: S10, back: '자차', status: '신청' }, { go: S10, back: '자차', status: '취소' }], []);
-  assert.deepStrictEqual(av.settings, { start: '2026-12-22T01:00:00.000Z', end: null, signupOn: true, surveyOn: false });
+  assert.deepStrictEqual(av.settings, { start: '2026-12-22T01:00:00.000Z', end: null, signupOn: true, surveyOn: false, notice: '' });
   assert.deepStrictEqual(av.slots, [{ row: 6, dir: '왕복', kind: '버스', time: '09:30', place: '수원', cap: 20, count: 1 }, { row: 8, dir: '수련회장으로', kind: '셔틀', time: '10:00', place: '천안아산역', cap: null, count: 1 }]);
   assert.strictEqual(av.survey.total, 0);
 }

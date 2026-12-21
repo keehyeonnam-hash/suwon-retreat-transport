@@ -48,7 +48,7 @@
   }
 
   const DIR = { '왕복': 'round', '수련회장으로': 'go', '수원역/천안아산역으로': 'back' };
-  const LABELS = { start: '신청 접수 시작', end: '신청 마감', hold: '자리 잡아 두는 시간(분)', signupOn: '이동 신청 열기', surveyOn: '탑승 여부 조사 열기' };
+  const LABELS = { start: '신청 접수 시작', end: '신청 마감', hold: '자리 잡아 두는 시간(분)', notice: '신청 시작 공지', signupOn: '이동 신청 열기', surveyOn: '탑승 여부 조사 열기' };
   const SELF = { id: '자차', dir: 'both', kind: '자차', time: '', place: '', cap: null };
 
   function parseDispatch(values) {
@@ -58,7 +58,7 @@
     const hold = Number(row0(LABELS.hold));
     // 스위치는 D열 라벨 옆 E열 체크박스
     const sw = n => /^(1|true)$/i.test(String((values.find(r => String(cell(r[3])).trim() === n) || [])[4]).trim());
-    const settings = { signupOn: sw(LABELS.signupOn), surveyOn: sw(LABELS.surveyOn), start: dt(row0(LABELS.start)), end: dt(row0(LABELS.end)), holdMin: hold > 0 ? hold : 5 };
+    const settings = { notice: String(cell(row0(LABELS.notice))).trim(), signupOn: sw(LABELS.signupOn), surveyOn: sw(LABELS.surveyOn), start: dt(row0(LABELS.start)), end: dt(row0(LABELS.end)), holdMin: hold > 0 ? hold : 5 };
     const options = [];
     const h = values.findIndex(r => r.map(c => String(c).trim()).includes('방향') && r.map(c => String(c).trim()).includes('정원'));
     if (h >= 0) {
@@ -186,6 +186,8 @@
   }
 
   // 시트에 쓰는 글자가 수식이 되지 않게: = + - @ 로 시작하면 ' 를 붙인다(setValues는 사용자 입력처럼 해석)
+  const NOTICE_MAX = 500;
+  const DEFAULT_NOTICE = "이미 신청한 적이 있다면 새로 신청하지 말고, 첫 화면의 '내 신청 보기'에서 바꾸거나 취소해 주세요.";
   const safe = v => (typeof v === 'string' && /^[=+\-@]/.test(v.trim()) ? "'" + v : v);
   const cap = v => str(v).slice(0, 40);
 
@@ -219,7 +221,7 @@
     const left = seatsLeft(d.options, signups, holds, now);
     const period = periodState(d.settings, new Date(now));
     return {
-      period, signupOpen: period === 'open', surveyOpen: !!d.settings.surveyOn, deadline: iso(d.settings.end), start: iso(d.settings.start), holdMin: d.settings.holdMin,
+      period, signupOpen: period === 'open', surveyOpen: !!d.settings.surveyOn, notice: d.settings.notice || '', deadline: iso(d.settings.end), start: iso(d.settings.start), holdMin: d.settings.holdMin,
       options: d.options.map(o => Object.assign({}, o, {
         labelGo: sideOk(o, 'go') ? optionLabel(o, 'go') : undefined,
         labelBack: sideOk(o, 'back') ? optionLabel(o, 'back') : undefined,
@@ -328,13 +330,17 @@
       if (typeof b[f] !== 'boolean') return no(f);
       out[f] = b[f];
     }
+    if (b.notice != null) {
+      if (typeof b.notice !== 'string' || b.notice.length > NOTICE_MAX) return no('notice');
+      out.notice = safe(b.notice.trim());
+    }
     if (out.signupOn && !hasSlots) return { ok: false, reason: 'noSlots' };
     return { ok: true, v: out };
   }
 
   // adminState 응답(sheetUrl 빼고). slotRows = 배차 6줄부터 A..E(시각은 표시값)
   const adminView = (d, slotRows, signups, surveyRows) => ({
-    settings: { start: iso(d.settings.start), end: iso(d.settings.end), signupOn: d.settings.signupOn, surveyOn: d.settings.surveyOn },
+    settings: { start: iso(d.settings.start), end: iso(d.settings.end), signupOn: d.settings.signupOn, surveyOn: d.settings.surveyOn, notice: d.settings.notice || '' },
     slots: slotRows.map((r, i) => {
       const dir = str(r[0]), kind = str(r[1]), time = hhmm(r[2]), place = str(r[3]), c = digits(r[4]), id = [dir, kind, time, place].join('|');
       return { row: i + 6, dir, kind, time, place, cap: c === '' ? null : Number(c), count: signups.filter(s => occupies(s, id)).length };
@@ -344,5 +350,5 @@
 
   const campusList = people => Array.from(new Set(people.map(p => str(p.campus)).filter(Boolean))).sort();
 
-  return { checkSlot, checkSettings, adminView, safe, SURVEY_HEAD, SURVEY_CHOICES, checkSurvey, surveyRow, parseSurvey, surveySummary, campusList, DIRS: Object.keys(DIR), LABELS, SIGNUP_HEAD, importSource, rosterFormula, ROSTER_INFO_HEAD, ROSTER_INFO_FORMULA, DISPATCH_HEAD, DISPATCH_COUNT_FORMULA, DISPATCH_LEFT_FORMULA, mergeNote, parseSignups, findPerson, noteFor, sheetLabel, signupRow, mySignup, identifyView, statusView, seatsLeft, takeHold, dropHolds, checkSubmit, pruneHolds, digits, personKey, isRegistered, parseRoster, matchPeople, hhmm, parseDispatch, optionLabel, periodState, findOption };
+  return { DEFAULT_NOTICE, NOTICE_MAX, checkSlot, checkSettings, adminView, safe, SURVEY_HEAD, SURVEY_CHOICES, checkSurvey, surveyRow, parseSurvey, surveySummary, campusList, DIRS: Object.keys(DIR), LABELS, SIGNUP_HEAD, importSource, rosterFormula, ROSTER_INFO_HEAD, ROSTER_INFO_FORMULA, DISPATCH_HEAD, DISPATCH_COUNT_FORMULA, DISPATCH_LEFT_FORMULA, mergeNote, parseSignups, findPerson, noteFor, sheetLabel, signupRow, mySignup, identifyView, statusView, seatsLeft, takeHold, dropHolds, checkSubmit, pruneHolds, digits, personKey, isRegistered, parseRoster, matchPeople, hhmm, parseDispatch, optionLabel, periodState, findOption };
 });

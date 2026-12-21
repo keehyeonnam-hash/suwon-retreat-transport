@@ -130,7 +130,7 @@ async function startSignup() {
   S.exp = { go: null, back: null };
   S.place = { go: placeOf(S.sel.go), back: placeOf(S.sel.back) };
   S.side = 'go'; S.done = false;
-  if (!S.signup) { S.msgTitle = '신청 전에 확인해 주세요'; S.msg = "이미 신청한 적이 있다면 새로 신청하지 말고, 첫 화면의 '내 신청 보기'에서 바꾸거나 취소해 주세요. 자리는 고른 뒤 " + ((S.status && S.status.holdMin) || 5) + '분 동안 잡아 둬요.'; }
+  if (!S.signup) { S.msgTitle = '신청 전에 확인해 주세요'; S.msg = (S.status && S.status.notice) || Core.DEFAULT_NOTICE + ' 자리는 고른 뒤 ' + ((S.status && S.status.holdMin) || 5) + '분 동안 잡아 둬요.'; }
   go('depart');
 }
 

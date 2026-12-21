@@ -33,7 +33,7 @@
     ['수원역/천안아산역으로', '셔틀', '', '수원역', ''],
   ];
   const dispatch = () => Core.parseDispatch([
-    ['신청 접수 시작', cfg.start, '', '이동 신청 열기', cfg.signupOn], ['신청 마감', cfg.end, '', '탑승 여부 조사 열기', cfg.surveyOn], ['자리 잡아 두는 시간(분)', 1], [],
+    ['신청 접수 시작', cfg.start, '', '이동 신청 열기', cfg.signupOn], ['신청 마감', cfg.end, '', '탑승 여부 조사 열기', cfg.surveyOn], ['자리 잡아 두는 시간(분)', 1], ['신청 시작 공지', cfg.notice || ''],
     ['방향', '수단', '출발 시각', '출발 장소', '정원'],
   ].concat(slots));
   let d = dispatch();
