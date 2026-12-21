@@ -1,5 +1,5 @@
 // 관리자 화면. 서버 판단은 Apps Script, 여기는 입력·표시만 한다. docs/design/Admin.dc.html
-const SCRIPT_URL = ''; // app.js와 같은 웹 앱 주소(배포 뒤 둘 다 채움)
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwgu-Kp5jvgkETIz5VVpurGGZ52HNSiInAqxmnv9R9CEKBucYiGljMNNSo1ros40TnH/exec'; // app.js와 같은 웹 앱 주소(배포 뒤 둘 다 채움)
 const MOCK = new URLSearchParams(location.search).get('mock') === '1';
 const KEY = 'adminCode';
 const $ = id => document.getElementById(id);

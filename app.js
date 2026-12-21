@@ -1,7 +1,7 @@
 // 학생 화면: 첫 화면(버튼 셋) → 탑승 여부 조사 / 이동 신청(출발지 → 시간표 → 오는 길 → 탑승자 → 탑승권) / 내 신청 보기.
 // 판단(본인 확인·남은 자리·자리 잡기)은 서버가 하고, 여기서는 상태·요청·화면 전환만 한다.
 // 배포한 Apps Script 웹 앱 주소(https://script.google.com/macros/s/…/exec)를 아래 따옴표 안에 넣어 주세요.
-const SCRIPT_URL = '';
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwgu-Kp5jvgkETIz5VVpurGGZ52HNSiInAqxmnv9R9CEKBucYiGljMNNSo1ros40TnH/exec';
 
 const QS = new URLSearchParams(location.search);
 const MOCK = QS.get('mock') === '1'; // 개발용: mock.js 가짜 서버. 이 값이 없으면 mock.js는 불러오지도 않는다
