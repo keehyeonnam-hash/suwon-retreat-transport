@@ -29,7 +29,11 @@ a { color: var(--ink); font-weight: 700; }
 
 .badge { position: fixed; top: 8px; left: 8px; z-index: 5; font-size: 12px; font-weight: 700; background: #FDE68A; color: #3B2F00; padding: 2px 8px; border-radius: 999px; }
 .busy:not(.on) { display: none; }
-.busy { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 6; margin: 0; padding: 10px 16px; background: var(--ink); color: #fff; border-radius: 999px; font-size: 14px; font-weight: 600; box-shadow: var(--shadow); max-width: calc(100% - 32px); text-align: center; }
+.busy { position: fixed; inset: 0; z-index: 6; margin: 0; pointer-events: none; /* 누름은 막지 않는다(중복은 S.pending이 막음) */ display: grid; place-items: center; background: rgba(43, 37, 96, .28); }
+.busy-card { display: grid; justify-items: center; gap: 14px; width: min(280px, calc(100% - 48px)); padding: 26px 22px; background: #fff; border-radius: 24px; box-shadow: var(--shadow); text-align: center; color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.45; word-break: keep-all; }
+.spinner { width: 44px; height: 44px; border-radius: 50%; border: 4px solid var(--line); border-top-color: var(--ink); animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
 
 /* 글자 */
 .title { margin: 0; font-family: var(--display); font-weight: 400; font-size: 40px; line-height: 1.08; color: var(--title); word-break: keep-all; }

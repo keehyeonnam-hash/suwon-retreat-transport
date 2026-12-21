@@ -83,7 +83,7 @@ async function api(body) {
     for (;;) {
       try { const r = await send(body); if (r && !r.busy) return r; } catch (e) { /* 다시 보낸다 */ }
       if (Date.now() > until) return { netFail: true };
-      document.getElementById('busy').textContent = '신청하는 사람이 많아 순서대로 처리하고 있어요. 이 화면을 닫지 말고 기다려 주세요';
+      document.getElementById('busy-text').textContent = '신청하는 사람이 많아 순서대로 처리하고 있어요. 이 화면을 닫지 말고 기다려 주세요';
       await sleep(2000 + Math.random() * 3000);
     }
   } finally { S.pending = false; busy(false); }
@@ -616,7 +616,7 @@ function infoFields() {
 const app = document.getElementById('app');
 function busy(on) {
   const b = document.getElementById('busy');
-  b.textContent = on ? '처리 중이에요, 잠시만 기다려 주세요' : '';
+  b.innerHTML = on ? '<div class="busy-card"><span class="spinner" aria-hidden="true"></span><span id="busy-text">잠시만 기다려 주세요</span></div>' : '';
   b.classList.toggle('on', on);
   app.setAttribute('aria-busy', on);
 }
