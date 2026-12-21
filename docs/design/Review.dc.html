@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>탑승자 정보</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #2B2560;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; font-family: 'IBM Plex Sans KR', sans-serif; color: #2B2560">
+<svg style="position:absolute;inset:0" width="390" height="844" viewBox="0 0 390 844" aria-hidden="true">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A8D3F1"/><stop offset=".62" stop-color="#E7DEF3"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#FFF6DF"/><stop offset=".45" stop-color="#FFF1D6" stop-opacity=".7"/><stop offset="1" stop-color="#FFF1D6" stop-opacity="0"/></radialGradient></defs>
+<rect width="390" height="844" fill="url(#sky)"/>
+<path d="M220 120c10-22 44-24 56-6 16-12 44-4 46 16h-120c4-6 10-10 18-10z" fill="#C7C1EC"/><path d="M40 300c8-18 36-20 46-4 14-10 36-2 38 14H30c2-6 6-10 10-10z" fill="#CFC9EF"/>
+<path d="M250 380c12-16 40-16 50-2 12-8 32-2 34 12h-96c2-6 6-10 12-10z" fill="#D9D2F2"/>
+<circle cx="268" cy="478" r="90" fill="url(#glow)"/><circle cx="268" cy="478" r="40" fill="#FFF8E8"/>
+<path d="M0 520L60 482L118 502L188 452L250 494L320 450L390 482V844H0Z" fill="#BAB5E5"/>
+<path d="M0 582L72 540L132 566L204 520L282 562L342 530L390 552V844H0Z" fill="#9590D4"/>
+<path d="M30 583.2L37 600H23Z" fill="#6E69B8"/><path d="M48 574.4L57 596H39Z" fill="#6E69B8"/><path d="M300 561.2L307 578H293Z" fill="#6E69B8"/><path d="M318 569.6L324 584H312Z" fill="#6E69B8"/><path d="M360 550.8L368 570H352Z" fill="#6E69B8"/>
+<path d="M0 652C62 612 122 642 172 616C232 590 302 642 390 612V844H0Z" fill="#625EAE"/>
+<path d="M256 508h5c6 18 22 34 -2 58c-34 36 -2 56 24 96c46 68 -44 110 -34 182h-82c-4-74 116-108 70-170c-28-40 -56-58 -24-94c22-24 34-40 43-72z" fill="#FBF8FF"/>
+<path d="M24 668.4L33 690H15Z" fill="#3E3A86"/><path d="M44 671.2L56 700H32Z" fill="#3E3A86"/><path d="M66 674.8L74 694H58Z" fill="#3E3A86"/><path d="M322 650.4L331 672H313Z" fill="#3E3A86"/><path d="M344 655.2L356 684H332Z" fill="#3E3A86"/><path d="M370 654.4L379 676H361Z" fill="#3E3A86"/><path d="M110 645.6L116 660H104Z" fill="#3E3A86"/>
+<path d="M0 760C70 724 120 744 160 736L150 844H0Z" fill="#37347A"/><path d="M300 744C340 732 370 740 390 734V844H286Z" fill="#37347A"/>
+<path d="M18 751.2L30 780H6Z" fill="#25225C"/><path d="M40 756L55 792H25Z" fill="#25225C"/><path d="M70 759.6L81 786H59Z" fill="#25225C"/><path d="M330 741.2L342 770H318Z" fill="#25225C"/><path d="M356 746L371 782H341Z" fill="#25225C"/><path d="M380 748L390 772H370Z" fill="#25225C"/>
+
+</svg>
+<div style="position: relative; height: 100%; box-sizing: border-box; padding: 48px 20px 28px; display: flex; flex-direction: column; gap: 14px">
+
+<div style="display: flex; align-items: center; justify-content: space-between">
+<button aria-label="뒤로" style="width: 44px; height: 44px; border-radius: 999px; border: 0; background: rgba(255,255,255,0.7); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2B2560" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+<p style="margin: 0; font-size: 14px; font-weight: 600">마지막 단계</p></div>
+<div style="display: flex; gap: 6px" aria-label="4단계 중 4단계"><span style="flex: 1; height: 5px; border-radius: 999px; background: #2B2560"></span><span style="flex: 1; height: 5px; border-radius: 999px; background: #2B2560"></span><span style="flex: 1; height: 5px; border-radius: 999px; background: #2B2560"></span><span style="flex: 1; height: 5px; border-radius: 999px; background: #2B2560"></span></div>
+<h1 style="margin: 0; font-family: 'Do Hyeon', 'IBM Plex Sans KR', sans-serif; font-weight: 400; font-size: 40px; line-height: 1.08; color: #5B3E8E">누가 타나요?</h1>
+<div style="background: #F5B35C; border-radius: 18px; padding: 12px 18px; display: flex; align-items: center; justify-content: space-between"><span style="font-size: 14px; font-weight: 600">잡아 둔 자리가 풀리기까지</span><span style="font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums">3:58</span></div>
+<div style="background: #FFFFFF; border-radius: 24px; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 8px 24px rgba(43,37,96,0.12)"><label for="nm" style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 600; color: #5E5A7E">이름</span><input id="nm" value="김하늘" placeholder="" style="height: 52px; border: 1.5px solid #E4E1F0; border-radius: 14px; padding: 0 14px; font: inherit; font-size: 17px; color: #2B2560; background: #FAF9FE; box-sizing: border-box; width: 100%"></label><label for="ph" style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 600; color: #5E5A7E">연락처</span><input id="ph" value="010-5550-5104" placeholder="" style="height: 52px; border: 1.5px solid #E4E1F0; border-radius: 14px; padding: 0 14px; font: inherit; font-size: 17px; color: #2B2560; background: #FAF9FE; box-sizing: border-box; width: 100%"></label><span style="align-self: flex-start; font-size: 13px; font-weight: 600; color: #3D3A8C; background: #E6E4F7; border-radius: 999px; padding: 6px 12px">금수 신청 명단에서 찾았어요 · 수원캠</span></div>
+<div style="background: #FFFFFF; border-radius: 24px; padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 8px 24px rgba(43,37,96,0.12)"><div style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; font-weight: 600; color: #5E5A7E">가는 편 · 12/28(월)</span><span style="font-size: 16px; font-weight: 700">천안아산역 → 수련회장 <span style="font-variant-numeric: tabular-nums; font-weight: 600">10:00</span></span></div><span style="font-size: 12px; font-weight: 700; color: #3D3A8C; background: #E6E4F7; border-radius: 999px; padding: 5px 10px; white-space: nowrap">셔틀</span></div><div style="border-top: 1px dashed #E4E1F0"></div><div style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; font-weight: 600; color: #5E5A7E">오는 편 · 12/30(수)</span><span style="font-size: 16px; font-weight: 700">수련회장 → 천안아산역 <span style="font-variant-numeric: tabular-nums; font-weight: 600">13:00</span></span></div><span style="font-size: 12px; font-weight: 700; color: #3D3A8C; background: #E6E4F7; border-radius: 999px; padding: 5px 10px; white-space: nowrap">셔틀</span></div></div>
+<div style="flex-grow: 1"></div>
+<button style="height: 58px; border: 0; border-radius: 999px; background: #2B2560; color: #FFFFFF; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; flex: none; box-shadow: 0 0 0 3px rgba(255,255,255,0.9)">신청하기</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

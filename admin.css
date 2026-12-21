@@ -1,0 +1,53 @@
+/* 관리자 화면(docs/design/Admin.dc.html). 색·글꼴은 style.css 토큰을 쓰고, 풍경 없이 #F3F1FA 바탕 */
+body.admin { background: #F3F1FA; }
+.admin main { max-width: 720px; margin: 0 auto; padding: 40px 16px 28px; display: flex; flex-direction: column; gap: 12px; }
+.admin h1 { margin: 0; font: 400 34px/1.08 var(--display); color: var(--title); }
+.admin h2 { margin: 0; font-size: 17px; font-weight: 700; }
+.admin p { margin: 0; }
+.eyebrow { font-size: 13px; font-weight: 600; color: var(--sub); }
+.hint { font-size: 13px; color: var(--sub); }
+.ok { color: #2E7D4F; }
+.err { color: var(--danger); font-size: 14px; font-weight: 600; }
+.head { display: flex; justify-content: space-between; align-items: flex-end; }
+.card { background: #fff; border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.btn { height: 44px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.btn.pill { border: 0; border-radius: 999px; }
+.btn.link { border: 0; background: transparent; text-decoration: underline; height: 44px; }
+.btn.main { background: var(--ink); border-color: var(--ink); color: #fff; }
+.btn.big { height: 52px; border-radius: 14px; font-size: 15px; }
+.btn.add { border: 2px dashed var(--line); background: transparent; }
+.sw-row { display: flex; align-items: center; gap: 12px; }
+.sw-row > div { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.sw-row b { font-size: 16px; }
+.sw { width: 64px; height: 44px; border: 0; background: transparent; padding: 0; cursor: pointer; flex: none; display: flex; align-items: center; }
+.sw span { width: 56px; height: 32px; border-radius: 999px; background: #CFCBE3; position: relative; display: block; transition: background .15s; }
+.sw span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 999px; background: #fff; transition: left .15s; }
+.sw[aria-checked=true] span { background: var(--ink); }
+.sw[aria-checked=true] span::after { left: 27px; }
+hr { border: 0; border-top: 1px solid var(--line); width: 100%; margin: 0; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.fld { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.fld > span { font-size: 13px; font-weight: 600; color: var(--sub); }
+.fld input, .fld select { height: 52px; border: 1.5px solid var(--line); border-radius: 14px; padding: 0 12px; font-size: 16px; background: var(--field); width: 100%; min-width: 0; }
+.fld.bad input, .fld.bad select { border-color: var(--danger); }
+.fld em { font-style: normal; font-size: 13px; color: var(--danger); font-weight: 600; }
+.brow { display: grid; grid-template-columns: 116px minmax(0, 1fr) 34px; align-items: center; gap: 10px; font-size: 14px; }
+.brow i { height: 12px; background: var(--line); border-radius: 999px; overflow: hidden; display: block; }
+.brow i b { display: block; height: 100%; background: var(--ink); border-radius: 999px; }
+.brow.amber i b { background: var(--time); }
+.brow > b { text-align: right; font-variant-numeric: tabular-nums; }
+.slot { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+.slot .t { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.slot .t b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.tag { font-size: 12px; font-weight: 700; color: var(--chip-ink); background: var(--chip); border-radius: 999px; padding: 5px 10px; white-space: nowrap; }
+.tag.bus { color: #8A4A06; background: #FCE9CF; }
+.slot .btns { display: flex; gap: 6px; grid-row: 1; grid-column: 2; }
+.slot .btn.del { color: var(--danger); }
+.slot > .hint { grid-column: 1 / -1; }
+dialog { border: 0; border-radius: 20px; padding: 18px; width: min(92vw, 420px); color: var(--ink); font-family: var(--sans); box-shadow: var(--shadow); }
+dialog::backdrop { background: rgba(43,37,96,.4); }
+dialog form { display: flex; flex-direction: column; gap: 12px; }
+dialog .acts { display: flex; gap: 8px; justify-content: flex-end; }
+#busy-bar { position: fixed; inset: 0 0 auto 0; height: 3px; background: var(--time); }
+@media (max-width: 480px) { .brow { grid-template-columns: 108px minmax(0, 1fr) 28px; } .two { grid-template-columns: 1fr; } }
