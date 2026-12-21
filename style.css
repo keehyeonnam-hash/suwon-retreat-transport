@@ -196,6 +196,10 @@ fieldset.q.err legend { color: var(--danger); }
 /* 취소 확인 창(아래에서 올라오는 시트) */
 .page { display: contents; }
 .scrim { position: fixed; inset: 0; background: rgba(28,24,70,.45); z-index: 3; }
+.pop-scrim { z-index: 5; }
+.pop { position: fixed; z-index: 5; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(340px, calc(100% - 40px)); max-height: calc(100vh - 40px); overflow-y: auto; background: #fff; border-radius: 24px; padding: 24px 22px 20px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 12px; color: var(--ink); }
+.pop h2 { font-size: 19px; }
+.pop p { margin: 0 0 6px; font-size: 15px; line-height: 1.55; word-break: keep-all; }
 .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; max-width: 460px; margin: 0 auto; max-height: 100vh; overflow-y: auto; background: #fff; border-radius: 28px 28px 0 0; padding: 14px 20px calc(30px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 16px; }
 .sheet h2 { font-size: 22px; }
 .grip { align-self: center; width: 40px; height: 5px; border-radius: 999px; background: var(--line); }

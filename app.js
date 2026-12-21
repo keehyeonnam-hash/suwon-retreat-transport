@@ -130,6 +130,7 @@ async function startSignup() {
   S.exp = { go: null, back: null };
   S.place = { go: placeOf(S.sel.go), back: placeOf(S.sel.back) };
   S.side = 'go'; S.done = false;
+  if (!S.signup) { S.msgTitle = '신청 전에 확인해 주세요'; S.msg = "이미 신청한 적이 있다면 새로 신청하지 말고, 첫 화면의 '내 신청 보기'에서 바꾸거나 취소해 주세요. 자리는 고른 뒤 " + ((S.status && S.status.holdMin) || 5) + '분 동안 잡아 둬요.'; }
   go('depart');
 }
 
@@ -302,10 +303,8 @@ function surveyAnswers() {
   return a;
 }
 function fieldError(field) {
-  S.errField = field; S.msg = FIELD_MSG[field] || MSG.error;
-  render();
-  const el = FIELD_MSG[field] ? document.querySelector(`[data-field="${field}"]`) : null;
-  if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); }
+  S.errField = FIELD_MSG[field] ? field : ''; S.msg = FIELD_MSG[field] || MSG.error;
+  render(); // 팝업 [확인]을 누르면 그 칸으로 간다(noticeOk)
 }
 async function sendSurvey() {
   const a = surveyAnswers();
@@ -377,6 +376,11 @@ const ACT = {
   change: startSignup,
   cancelOpen: openSheet,
   cancelClose: closeSheet,
+  noticeOk: () => {
+    render();
+    const el = S.errField && document.querySelector(`[data-field="${S.errField}"]`);
+    if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); }
+  },
   reload: () => location.reload(),
 };
 const FORM = {
@@ -393,7 +397,15 @@ const FORM = {
 // ===== 화면 =====
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const btn = (act, text, cls, v, attrs) => `<button type="button" id="b-${act}${v ? '-' + esc(v) : ''}" class="${cls || 'btn'}" data-act="${act}"${v ? ` data-v="${esc(v)}"` : ''}${attrs || ''}>${text}</button>`;
-const msgBox = () => (S.msg ? `<p class="msg" role="alert">${esc(S.msg)}</p>` : '');
+// 안내·공지는 화면 안이 아니라 레이어 팝업으로(render가 맨 위에 띄운다)
+const msgBox = () => '';
+const NOTICE_TITLE = '안내';
+function popup() {
+  return `<div class="scrim pop-scrim" data-act="noticeOk"></div>
+    <div class="pop" role="alertdialog" aria-modal="true" aria-labelledby="pop-t" aria-describedby="pop-d">
+      <h2 id="pop-t">${esc(S.msgTitle || NOTICE_TITLE)}</h2><p id="pop-d">${esc(S.msg)}</p>
+      <button type="button" class="btn primary" id="b-noticeOk" data-act="noticeOk">확인</button></div>`;
+}
 const val = k => esc(S.form[k] || '');
 const grow = '<div class="grow"></div>';
 const chip = s => (s ? `<span class="chip">${esc(s)}</span>` : '');
@@ -511,7 +523,7 @@ const VIEW = {
     const CAL = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
     const ready = pl && (pl === SELF || list.includes(pl));
     return `${topBar(sd === 'go' ? '가는 길' : '오는 길')}${steps(sd === 'go' ? 1 : 3)}
-      ${h1(sd === 'go' ? '어디서 출발하세요?' : '어디로 돌아가세요?')}${msgBox()}${sd === 'go' ? '<p class="hint">이미 신청했다면 \'내 신청 보기\'에서 바꿔 주세요.</p>' : ''}
+      ${h1(sd === 'go' ? '어디서 출발하세요?' : '어디로 돌아가세요?')}${msgBox()}
       <div class="card info">${row(DOT, '출발', from, o1 && sd === 'go' ? chip(kindOf(o1)) : '')}<hr>${row(PIN, '도착', to, o1 && sd === 'back' ? chip(kindOf(o1)) : '')}<hr>${row(CAL, sd === 'go' ? '가는 날' : '오는 날', LONG_DAY[sd])}</div>
       ${list.length ? `<div class="origins">${list.map(p => originBtn(sd, p)).join('')}</div>` : ''}
       <button type="button" id="b-place-${SELF}" class="origin self${pl === SELF ? ' on' : ''}" data-act="place" data-v="${SELF}" aria-pressed="${pl === SELF}">자차로 ${sd === 'go' ? '갈게요' : '올게요'}</button>
@@ -624,8 +636,10 @@ function focus(id) { const el = document.getElementById(id); if (el) el.focus();
 // 10초 갱신·조회 결과로 다시 그려도 초점과 글자 위치를 잃지 않게 같은 id로 되돌린다
 function render() {
   const a = document.activeElement, id = a && a.id, pos = a && typeof a.selectionStart === 'number' ? a.selectionStart : null;
-  app.innerHTML = (VIEW[S.screen] || VIEW.error)();
+  const page = (VIEW[S.screen] || VIEW.error)();
+  app.innerHTML = S.msg ? `<div class="page" inert>${page}</div>${popup()}` : page;
   document.body.classList.toggle('is-home', S.screen === 'home');
+  if (S.msg) return focus('b-noticeOk');
   const el = id && document.getElementById(id);
   if (el) { el.focus({ preventScroll: true }); if (pos != null && el.setSelectionRange) try { el.setSelectionRange(pos, pos); } catch (e) { /* 일부 입력은 지원 안 함 */ } }
 }
@@ -634,7 +648,7 @@ function go(screen) { S.screen = screen; S.sheet = screen === 'ticket' && S.shee
 app.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
   if (!b || S.pending || b.disabled) return;
-  if (b.dataset.act !== 'cancelClose') S.msg = '';
+  if (b.dataset.act !== 'cancelClose') { S.msg = ''; S.msgTitle = ''; }
   ACT[b.dataset.act](b.dataset.v && b.dataset.v.trim());
 });
 let idTimer = 0;
@@ -686,7 +700,10 @@ app.addEventListener('keydown', e => {
     if (i > 0) { e.preventDefault(); focus('f-' + el.name[0] + (i - 1)); }
   }
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.sheet && !S.pending) closeSheet(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && S.msg && !S.pending) { S.msg = ''; S.msgTitle = ''; return ACT.noticeOk(); }
+  if (e.key === 'Escape' && S.sheet && !S.pending) closeSheet();
+});
 app.addEventListener('submit', e => {
   e.preventDefault();
   if (S.pending && !(e.target.dataset.form === 'passenger' && idRun)) return; // 탑승자 확인 중에 누른 신청하기는 그 뒤에 이어서
