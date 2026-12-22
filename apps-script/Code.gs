@@ -62,7 +62,8 @@
   const DIRS = ['왕복', '편도(가는 편)', '편도(오는 편)'];
   const DIR = { '왕복': 'round', '편도(가는 편)': 'go', '편도(오는 편)': 'back', '수련회장으로': 'go', '수원역/천안아산역으로': 'back' };
   const LABELS = { start: '신청 접수 시작', end: '신청 마감', hold: '자리 잡아 두는 시간(분)', notice: '신청 시작 공지', signupOn: '이동 신청 열기', surveyOn: '탑승 여부 조사 열기' };
-  const SELF = { id: '자차', dir: 'both', kind: '자차', time: '', place: '', cap: null };
+  // id '자차'는 시트 O/P열에 이미 저장된 값이라 그대로 두고, 보이는 이름만 '개별 이동'
+  const SELF = { id: '자차', dir: 'both', kind: '개별 이동', time: '', place: '', cap: null };
 
   function parseDispatch(values) {
     const cell = v => (v == null ? '' : v);
@@ -90,7 +91,7 @@
   }
 
   function optionLabel(o, side) {
-    if (o.dir === 'both') return { mode: o.kind, time: '', route: '각자 이동' };
+    if (o.dir === 'both') return { mode: o.kind, time: '', route: '개별 이동' };
     const route = side === 'go' ? o.place + ' → 수련회장' : '수련회장 → ' + o.place;
     const time = !o.time || (o.dir === 'round' && side === 'back') ? '시간 미정 (현지 상황에 따라 안내)' : o.time;
     return { mode: o.kind, time, route };
@@ -192,7 +193,7 @@
     return '신규' + (people.some(x => x.name === p.name) ? '; 금수 명단에 같은 이름 있음' : '');
   }
 
-  // 시트 D~G 표시: ['셔틀(천안아산)', '10:00' 또는 '미정'], 자차는 ['자차', '']
+  // 시트 D~G 표시: ['셔틀(천안아산)', '10:00' 또는 '미정'], 개별 이동은 ['개별 이동', '']
   function sheetLabel(o, side) {
     if (o.dir === 'both') return [o.kind, ''];
     return [o.kind + '(' + o.place + ')', !o.time || (o.dir === 'round' && side === 'back') ? '미정' : o.time];
@@ -279,8 +280,10 @@
 
   // --- 탑승 여부 조사 ---
   const SURVEY_HEAD = ['제출 시각', '캠퍼스', '이름', '성별', '학번', '연락처', '참석 여부', '가는 날', '셔틀 도착 시간', '오는 날', '변경 시 알림', '열쇠', '수정 시각'];
-  const SURVEY_CHOICES = { attend: ['참석해요', '아직 고민 중', '못 가요'], way: ['수원역 버스', '천안아산역 셔틀', '자차', '아직 몰라요'], arrive: ['9시 전', '9~10시', '10~11시', '11시 이후'], notify: ['네, 알릴게요', '아니요'], gender: ['남', '여'] };
+  const SURVEY_CHOICES = { attend: ['참석해요', '아직 고민 중', '못 가요'], way: ['수원역 버스', '천안아산역 셔틀', '개별 이동', '아직 몰라요'], arrive: ['9시 전', '9~10시', '10~11시', '11시 이후'], notify: ['네, 알릴게요', '아니요'], gender: ['남', '여'] };
   const SHUTTLE = '천안아산역 셔틀';
+  // 예전 이름 '자차'(이미 열려 있던 화면에서 보낸 답, 시트에 남은 답)는 '개별 이동'으로 읽는다
+  const way = v => (str(v) === '자차' ? '개별 이동' : str(v));
 
   function checkSurvey(a) {
     a = a || {};
@@ -292,7 +295,7 @@
     if (v.phone.length < 10 || v.phone.length > 11) return no('phone');
     if (!inn(SURVEY_CHOICES.attend, v.attend)) return no('attend');
     if (v.attend !== '못 가요') {
-      for (const f of ['go', 'back']) { if (!inn(SURVEY_CHOICES.way, str(a[f]))) return no(f); v[f] = str(a[f]); }
+      for (const f of ['go', 'back']) { const w = way(a[f]); if (!inn(SURVEY_CHOICES.way, w)) return no(f); v[f] = w; }
       if (v.go === SHUTTLE) { if (!inn(SURVEY_CHOICES.arrive, str(a.arrive))) return no('arrive'); v.arrive = str(a.arrive); }
     }
     if (!inn(SURVEY_CHOICES.notify, v.notify)) return no('notify');
@@ -303,9 +306,9 @@
   const surveyRow = (v, nowText, prev) => [prev && str(prev.created) ? prev.created : nowText, v.campus, v.name, v.gender, v.hakbun, v.phone, v.attend, v.go, v.arrive, v.back, v.notify, personKey(v.name, v.phone), nowText].map(safe);
 
   // 연락처 칸은 숫자로 바뀌어 앞 0이 빠질 수 있어 열쇠에서 읽는다
-  const parseSurvey = values => values.slice(1).map((r, i) => ({
+  const parseSurvey = values => values.slice(1).map((r, i) => ({ // 예전 답 '자차'도 '개별 이동'으로 센다
     row: i + 2, created: r[0], campus: str(r[1]), name: str(r[2]), gender: str(r[3]), hakbun: str(r[4]), key: str(r[11]), phone: digits(str(r[11]).slice(str(r[11]).lastIndexOf('|') + 1)),
-    attend: str(r[6]), go: str(r[7]), arrive: str(r[8]), back: str(r[9]), notify: str(r[10]),
+    attend: str(r[6]), go: way(r[7]), arrive: str(r[8]), back: way(r[9]), notify: str(r[10]),
   })).filter(x => x.key);
 
   function surveySummary(rows) {

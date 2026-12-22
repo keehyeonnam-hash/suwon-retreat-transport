@@ -48,7 +48,7 @@
   const SV = (campus, name, gender, phone, attend, go, arrive, back) => Core.surveyRow(Core.checkSurvey({ campus, name, gender, hakbun: '24', phone, attend, go, arrive, back, notify: '네, 알릴게요' }).v, '2026-12-20 10:00:00', null);
   const survey = [Core.SURVEY_HEAD,
     SV('아주대', '김등록', '남', '010-1111-2222', '참석해요', '수원역 버스', '', '수원역 버스'),
-    SV('경기대', '이미등', '여', '010-3333-4444', '참석해요', '천안아산역 셔틀', '9~10시', '자차'),
+    SV('경기대', '이미등', '여', '010-3333-4444', '참석해요', '천안아산역 셔틀', '9~10시', '개별 이동'),
     SV('수원대', '윤신청', '남', '010-8888-9999', '아직 고민 중', '아직 몰라요', '', '아직 몰라요'),
     SV('기타캠', '조못가', '여', '010-2323-4545', '못 가요'),
   ];

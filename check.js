@@ -43,14 +43,14 @@ assert.strictEqual(d.options[2].cap, null);
 assert.strictEqual(C.optionLabel(d.options[0], 'back').time, '시간 미정 (현지 상황에 따라 안내)');
 assert.strictEqual(C.optionLabel(d.options[1], 'go').route, '천안아산 → 수련회장');
 assert.strictEqual(C.optionLabel(d.options[2], 'back').route, '수련회장 → 천안아산');
-assert.deepStrictEqual(C.optionLabel(d.options[3], 'go'), { mode: '자차', time: '', route: '각자 이동' });
+assert.deepStrictEqual(C.optionLabel(d.options[3], 'go'), { mode: '개별 이동', time: '', route: '개별 이동' });
 assert.strictEqual(C.hhmm('9:30'), '09:30');
 assert.strictEqual(C.parseDispatch([['방향', '정원'], ['왕복', 0]]).options[0].cap, 0);
 assert.strictEqual(C.periodState(d.settings, new Date('2026-12-22T09:59:00+09:00')), 'before');
 assert.strictEqual(C.periodState(d.settings, new Date('2026-12-30T00:00:00+09:00')), 'open'); // 마감 빈칸 = 제한 없음
 assert.strictEqual(C.periodState({ signupOn: true, start: null, end: new Date('2026-12-30T00:00:00+09:00') }, new Date('2026-12-30T00:00:00+09:00')), 'closed');
 assert.strictEqual(C.findOption(d.options, '수련회장으로|셔틀|11:00|천안아산'), null);
-assert.strictEqual(C.findOption(d.options, '자차').kind, '자차');
+assert.strictEqual(C.findOption(d.options, '자차').kind, '개별 이동');
 // --- Task 3: 남은 자리·자리 잡기·신청 검증 ---
 assert.strictEqual(C.parseDispatch([['방향', '정원'], ['왕복', ' ']]).options[0].cap, null); // 공백 정원 = 정원 없음
 {
@@ -213,11 +213,11 @@ assert.strictEqual(C.parseDispatch([['방향', '정원'], ['왕복', '']]).optio
   assert.deepStrictEqual(C.sheetLabel(opt[0], 'go'), ['버스(수원)', '09:30']);
   assert.deepStrictEqual(C.sheetLabel(opt[0], 'back'), ['버스(수원)', '미정']);
   assert.deepStrictEqual(C.sheetLabel(opt[2], 'back'), ['셔틀(천안아산)', '미정']);
-  assert.deepStrictEqual(C.sheetLabel(opt[3], 'go'), ['자차', '']);
+  assert.deepStrictEqual(C.sheetLabel(opt[3], 'go'), ['개별 이동', '']);
   // 줄 쓰기: 명단 사람은 K..N 비움, 신규는 info, 신청 시각 유지
   const a = C.signupRow(unreg, { hakbun: '26' }, opt[1], opt[3], '미등록', 'T1', null);
   assert.strictEqual(a.length, 17);
-  assert.deepStrictEqual(a, ['이바다', '01056789119', '이바다|01056789119', '셔틀(천안아산)', '10:00', '자차', '', 'T1', '신청', '미등록', '', '', '', '', opt[1].id, '자차', 'T1']);
+  assert.deepStrictEqual(a, ['이바다', '01056789119', '이바다|01056789119', '셔틀(천안아산)', '10:00', '개별 이동', '', 'T1', '신청', '미등록', '', '', '', '', opt[1].id, '자차', 'T1']);
   const b = C.signupRow(nw, { campus: '수원대', hakbun: '' }, opt[0], opt[0], '신규', 'T2', sg[0]);
   assert.deepStrictEqual(b.slice(7, 14), ['T0', '신청', '신규', '수원대', '순원', '남자', '26']);
   assert.strictEqual(b[16], 'T2');
@@ -239,7 +239,7 @@ assert.strictEqual(C.parseDispatch([['방향', '정원'], ['왕복', '']]).optio
   const iv = C.identifyView(unreg, { go: '없어진|id||', back: '자차', status: '신청' }, opt);
   assert.deepStrictEqual(iv.prefill, { campus: '경기대', gubun: '순원', gender: '남자', hakbun: '25' });
   assert.strictEqual(iv.signup.goLabel, null);
-  assert.strictEqual(iv.signup.backLabel.mode, '자차');
+  assert.strictEqual(iv.signup.backLabel.mode, '개별 이동');
   assert.ok(!/9119|5678/.test(JSON.stringify(iv)));
   assert.strictEqual(C.identifyView(reg, null, opt).prefill, undefined);
   assert.ok(!/1507|1234/.test(JSON.stringify(C.identifyView(reg, sg[1], opt))));
@@ -305,7 +305,7 @@ assert.strictEqual(C.parseSignups([[], ['a|b', '', 'a|b|01011112222']])[0].phone
   assert.deepStrictEqual(C.checkSubmit(stt([{ key: '김|010', go: 'G', back: 'B', status: '신청' }]), '김|010', 'G', 'B', T, 'tok'), { ok: true });
   // 조사
   assert.strictEqual(C.SURVEY_HEAD.length, 13);
-  const base = { campus: '수원', name: ' 김철수 ', gender: '남', hakbun: '24', phone: '010-1234-5678', attend: '참석해요', go: '수원역 버스', back: '자차', arrive: '', notify: '네, 알릴게요' };
+  const base = { campus: '수원', name: ' 김철수 ', gender: '남', hakbun: '24', phone: '010-1234-5678', attend: '참석해요', go: '수원역 버스', back: '개별 이동', arrive: '', notify: '네, 알릴게요' };
   const A = o => Object.assign({}, base, o);
   const okv = C.checkSurvey(A({}));
   assert.strictEqual(okv.ok, true);
@@ -334,9 +334,12 @@ assert.strictEqual(C.parseSignups([[], ['a|b', '', 'a|b|01011112222']])[0].phone
   assert.strictEqual(C.surveyRow(C.checkSurvey(A({ name: '=x' })).v, 'T', null)[2], "'=x");
   const ps = C.parseSurvey([C.SURVEY_HEAD, row.slice(0, 5).concat([1012345678], row.slice(6))]);
   assert.strictEqual(ps.length, 1);
-  assert.deepStrictEqual([ps[0].row, ps[0].key, ps[0].phone, ps[0].created, ps[0].attend, ps[0].go, ps[0].back], [2, '김철수|01012345678', '01012345678', 'T1', '참석해요', '수원역 버스', '자차']);
-  const sm = C.surveySummary([{ attend: '참석해요', go: '수원역 버스', back: '자차', arrive: '' }, { attend: '못 가요', go: '', back: '', arrive: '' }, { attend: '참석해요', go: '천안아산역 셔틀', back: '자차', arrive: '9시 전' }]);
-  assert.deepStrictEqual(sm, { total: 3, attend: { '참석해요': 2, '아직 고민 중': 0, '못 가요': 1 }, go: { '수원역 버스': 1, '천안아산역 셔틀': 1, '자차': 0, '아직 몰라요': 0 }, back: { '수원역 버스': 0, '천안아산역 셔틀': 0, '자차': 2, '아직 몰라요': 0 }, arrive: { '9시 전': 1, '9~10시': 0, '10~11시': 0, '11시 이후': 0 } });
+  assert.deepStrictEqual([ps[0].row, ps[0].key, ps[0].phone, ps[0].created, ps[0].attend, ps[0].go, ps[0].back], [2, '김철수|01012345678', '01012345678', 'T1', '참석해요', '수원역 버스', '개별 이동']);
+  // 예전 이름 '자차': 열려 있던 옛 화면의 답과 시트에 남은 답 모두 '개별 이동'으로
+  assert.strictEqual(C.checkSurvey(Object.assign({}, base, { back: '자차' })).v.back, '개별 이동');
+  assert.strictEqual(C.parseSurvey([[], ['T', '수원', '김', '남', '24', '', '참석해요', '자차', '', '자차', '아니요', '김|01011112222', 'T']])[0].go, '개별 이동');
+  const sm = C.surveySummary([{ attend: '참석해요', go: '수원역 버스', back: '개별 이동', arrive: '' }, { attend: '못 가요', go: '', back: '', arrive: '' }, { attend: '참석해요', go: '천안아산역 셔틀', back: '개별 이동', arrive: '9시 전' }]);
+  assert.deepStrictEqual(sm, { total: 3, attend: { '참석해요': 2, '아직 고민 중': 0, '못 가요': 1 }, go: { '수원역 버스': 1, '천안아산역 셔틀': 1, '개별 이동': 0, '아직 몰라요': 0 }, back: { '수원역 버스': 0, '천안아산역 셔틀': 0, '개별 이동': 2, '아직 몰라요': 0 }, arrive: { '9시 전': 1, '9~10시': 0, '10~11시': 0, '11시 이후': 0 } });
   assert.deepStrictEqual(C.campusList([{ campus: '수원' }, { campus: '가' }, { campus: '수원' }, { campus: '' }]), ['가', '수원']);
 }
 // 관리자

@@ -145,7 +145,7 @@ function modeOf(sg) {
   return bus(sg.go) && !bus(sg.back) ? 'go' : !bus(sg.go) && bus(sg.back) ? 'back' : 'round';
 }
 
-// 편도: 안 타는 날은 예전 신청의 편도가 있으면 그대로 두고(편도 추가), 없으면 자차(각자 이동)
+// 편도: 안 타는 날은 예전 신청의 편도가 있으면 그대로 두고(편도 추가), 없으면 개별 이동
 const keepOther = sd => { const id = S.signup && S.signup[sd]; return id && findOpt(id) && !isRound(id) ? id : SELF; };
 
 function kindNext() {
@@ -454,7 +454,7 @@ function leftText(side) {
 }
 const timeOf = (o, side) => (!o.time || (o.dir === 'round' && side === 'back') ? '미정' : o.time);
 const kindOf = o => (o.dir === 'round' ? '왕복 ' : '') + o.kind;
-const routeOf = (o, side) => (o.dir === 'both' ? ['자차', '각자 이동'] : side === 'go' ? [o.place, '수련회장'] : ['수련회장', o.place]);
+const routeOf = (o, side) => (o.dir === 'both' ? ['개별 이동', '개별 이동'] : side === 'go' ? [o.place, '수련회장'] : ['수련회장', o.place]);
 
 // 입력 칸
 const input = (k, label, attrs) => `<label class="field" for="f-${k}"><span>${label}</span><input id="f-${k}" name="${k}" data-field="${k}" value="${val(k)}"${S.errField === k ? ' aria-invalid="true"' : ''} ${attrs || ''}></label>`;
@@ -478,7 +478,10 @@ function digitBoxes(p, label) {
 function originBtn(side, place) {
   const list = modeOpts(side).filter(o => o.place === place);
   const kinds = Array.from(new Set(list.map(kindOf))).join('·');
-  const sub = list.length === 1 ? `${kinds} · ${timeOf(list[0], side)}` : `${kinds} · 시간 ${list.length}개`;
+  // 시각은 출발 시각: 오는 길은 수련회장에서 떠나는 시각이라 도착 시각으로 읽히지 않게 출발지를 함께 쓴다
+  const t = list.length === 1 ? timeOf(list[0], side) : '';
+  const when = t === '미정' ? '시간 미정' : side === 'back' ? `수련회장 ${t} 출발` : `${t} 출발`;
+  const sub = list.length === 1 ? `${kinds} · ${when}` : `${kinds} · 시간 ${list.length}개`;
   const on = S.place[side] === place;
   return `<button type="button" id="b-place-${esc(place)}" class="origin${on ? ' on' : ''}" data-act="place" data-v="${esc(place)}" aria-pressed="${on}"><span class="o-name">${esc(place)}</span><span class="o-sub">${esc(sub)}</span></button>`;
 }
@@ -506,7 +509,7 @@ function legSummary(side) {
   const o = findOpt(S.sel[side]);
   if (!o) return '';
   const [from, to] = routeOf(o, side);
-  const route = o.dir === 'both' ? '버스 신청 안 해요 (각자 이동)' : `${esc(from)} → ${esc(to)} <span class="num">${timeOf(o, side) === '미정' ? '시간 미정' : esc(timeOf(o, side))}</span>`;
+  const route = o.dir === 'both' ? '버스 신청 안 해요 (개별 이동)' : `${esc(from)} → ${esc(to)} <span class="num">${timeOf(o, side) === '미정' ? '시간 미정' : esc(timeOf(o, side))}</span>`;
   return `<div class="sum-row"><div><span class="label">${SIDE[side]} · ${DAY[side]}</span><span class="route">${route}</span></div>${o.dir === 'both' ? '' : chip(kindOf(o))}</div>`;
 }
 
@@ -514,8 +517,8 @@ function ticketLeg(side, last) {
   const l = S.signup[side + 'Label'], o = findOpt(S.signup[side]);
   const cls = side === 'go' ? 'tk tk-top' : 'tk tk-mid';
   if (!l) return `<div class="${cls}"><div class="tk-head"><span>${DAY[side]} ${SIDE[side]}</span></div><p class="warn">${isOpen() ? MSG.changed : '배차가 바뀌었어요. ' + MSG.contact}</p></div>`;
-  const self = l.route === '각자 이동';
-  const [from, to] = self ? ['각자 이동', ''] : l.route.split(' → ');
+  const self = l.route === '개별 이동' || l.route === '각자 이동'; // 각자 이동: 서버를 다시 배포하기 전 이름
+  const [from, to] = self ? ['개별 이동', ''] : l.route.split(' → ');
   const time = self ? '' : /^\d/.test(l.time) ? l.time + ' 출발' : l.time;
   return `<div class="${cls}"><div class="tk-head"><span>${DAY[side]} ${SIDE[side]}</span>${self ? chip('버스 신청 안 함') : chip((o && o.dir === 'round' ? '왕복 ' : '') + l.mode)}</div>
     <div class="leg"><div class="end"><span class="place">${esc(from)}</span>${time ? `<span class="sub">${esc(time)}</span>` : ''}</div>
@@ -560,9 +563,12 @@ const VIEW = {
     const PIN = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.2"/></svg>';
     const CAL = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
     const ready = pl && list.includes(pl);
+    // 시각은 '출발' 줄에 붙여서 도착 시각으로 읽히지 않게 (그 장소 편이 하나일 때만)
+    const one = pl && pl !== SELF ? modeOpts(sd).filter(o => o.place === pl) : [];
+    const depart = one.length === 1 && timeOf(one[0], sd) !== '미정' ? ` ${timeOf(one[0], sd)}` : '';
     return `${topBar(sd === 'go' ? '가는 길' : '오는 길')}${steps(2)}
       ${h1(sd === 'go' ? '어디서 출발하세요?' : '어디로 돌아가세요?')}${msgBox()}
-      <div class="card info">${row(DOT, '출발', from, o1 && sd === 'go' ? chip(kindOf(o1)) : '')}<hr>${row(PIN, '도착', to, o1 && sd === 'back' ? chip(kindOf(o1)) : '')}<hr>${row(CAL, sd === 'go' ? '가는 날' : '오는 날', LONG_DAY[sd])}</div>
+      <div class="card info">${row(DOT, '출발', from + depart, o1 && sd === 'go' ? chip(kindOf(o1)) : '')}<hr>${row(PIN, '도착', to, o1 && sd === 'back' ? chip(kindOf(o1)) : '')}<hr>${row(CAL, sd === 'go' ? '가는 날' : '오는 날', LONG_DAY[sd])}</div>
       ${list.length ? `<div class="origins">${list.map(p => originBtn(sd, p)).join('')}</div>` : `<p class="card pad">${sd === 'go' ? '가는' : '오는'} 날 탈 수 있는 편이 아직 없어요. 뒤로 가서 다른 종류를 골라 주세요.</p>`}
       ${grow}
       ${primary('timetable', '시간표 보기', ready ? '' : ' disabled')}`;
