@@ -6,7 +6,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const MSG = { bad: '관리자 코드가 맞지 않아요', locked: '여러 번 틀려서 10분 동안 잠겼어요', net: '연결이 불안정해요. 잠시 뒤 다시 해 주세요', server: '서버에 문제가 있어요. 잠시 뒤 다시 해 주세요', noSlots: '배차 편을 먼저 넣어 주세요', order: '마감은 시작보다 늦어야 해요' };
-const DIRLABEL = { '왕복': '왕복', '수련회장으로': '편도 · 가는 편', '수원역/천안아산역으로': '편도 · 오는 편' };
+const DIRLABEL = { '왕복': '왕복', '편도(가는 편)': '편도 · 가는 편', '편도(오는 편)': '편도 · 오는 편', '수련회장으로': '편도 · 가는 편', '수원역/천안아산역으로': '편도 · 오는 편' };
 const WAYS = ['수원역 버스', '천안아산역 셔틀', '자차', '아직 몰라요'], ARRIVE = ['9시 전', '9~10시', '10~11시', '11시 이후'], ATTEND = ['참석해요', '아직 고민 중', '못 가요'];
 let S = { st: null, side: 'go', msg: '', errs: {}, typed: null, pending: false };
 let focusSel = ''; // 다시 그린 뒤 키보드 초점을 돌려줄 곳
@@ -108,11 +108,11 @@ ${DIRLABEL[x.dir] ? '' : '<em class="bad-dir" role="alert">학생 화면에 안 
 // ----- 창 -----
 const dlg = $('dlg');
 function slotDialog(x, errs, vals) {
-  const v = vals || x || { dir: '수련회장으로', kind: '버스', time: '', place: '', cap: null };
+  const v = vals || x || { dir: '편도(가는 편)', kind: '버스', time: '', place: '', cap: null };
   const f = (k, label, inner) => `<label class="fld ${errs && errs[k] ? 'bad' : ''}"><span>${label}</span>${inner}${errs && errs[k] ? '<em role="alert">값을 확인해 주세요</em>' : ''}</label>`;
   const opt = (val, cur, t) => `<option value="${esc(val)}" ${val === cur ? 'selected' : ''}>${t}</option>`;
   dlg.innerHTML = `<form method="dialog" id="slotf" data-row="${x ? x.row : ''}" data-count="${x ? x.count : 0}"><h2 id="dt">${x ? '편 고치기' : '편 추가'}</h2>
-${f('dir', '방향', `<select name="dir">${opt('왕복', v.dir, '왕복 (28일 가고 30일 와요)')}${opt('수련회장으로', v.dir, '편도 · 가는 편 (28일 수련회장으로)')}${opt('수원역/천안아산역으로', v.dir, '편도 · 오는 편 (30일 수련회장에서)')}</select>`)}
+${f('dir', '방향', `<select name="dir" required>${DIRLABEL[v.dir] ? '' : '<option value="" selected disabled>방향을 골라 주세요</option>'}${opt('왕복', v.dir, '왕복 (28일 가고 30일 와요)')}${opt('편도(가는 편)', ['편도(가는 편)', '수련회장으로'].includes(v.dir) ? '편도(가는 편)' : '', '편도 · 가는 편 (28일 수련회장으로)')}${opt('편도(오는 편)', ['편도(오는 편)', '수원역/천안아산역으로'].includes(v.dir) ? '편도(오는 편)' : '', '편도 · 오는 편 (30일 수련회장에서)')}</select>`)}
 ${f('kind', '수단', `<select name="kind">${opt('버스', v.kind, '버스')}${opt('셔틀', v.kind, '셔틀')}</select>`)}
 ${f('time', '출발 시각 (비워 두면 시간 미정)', `<input name="time" type="time" value="${esc(v.time)}">`)}
 ${f('place', '수원 쪽 장소 (가는 편은 타는 곳, 오는 편은 내리는 곳)', `<input name="place" value="${esc(v.place)}" required>`)}

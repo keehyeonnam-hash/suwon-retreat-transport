@@ -255,6 +255,11 @@ function adminSettings_(b) {
   return { ok: true };
 }
 
+// 방향 칸 드롭다운을 앱이 아는 이름으로. 시트에서 목록을 바꾸면 앱의 저장이 '확인 규칙 위반'으로 거부되므로 저장 때마다 맞춘다
+function dirRule_(sh) {
+  sh.getRange('A6:A').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(Core.DIRS, true).setAllowInvalid(false).setHelpText('편 추가·수정은 관리자 화면에서 해 주세요').build());
+}
+
 const slotRowOk_ = (sh, row) => Number.isInteger(row) && row >= 6 && row <= sh.getLastRow();
 
 function adminSlot_(b) {
@@ -268,6 +273,7 @@ function adminSlot_(b) {
     const i = slotRows_(sh).findIndex(r => r.every(x => x === '')); // 지운 자리부터 채운다
     row = i >= 0 ? i + 6 : Math.max(sh.getLastRow(), 5) + 1;
   }
+  dirRule_(sh);
   sh.getRange(row, 1, 1, 5).setValues([c.row]);
   return { ok: true, row: row };
 }
@@ -306,7 +312,7 @@ function setup() {
     .setDataValidation(SpreadsheetApp.newDataValidation().requireDate().setAllowInvalid(false).setHelpText('달력에서 날짜를 고른 뒤 시각을 적어 주세요. 비우면 제한 없음').build());
   if (dp.getRange('A5').getValue() === '') dp.getRange('A5:E5').setValues([Core.DISPATCH_HEAD.slice(0, 5)]);
   dp.getRange('F5:G5').setValues([Core.DISPATCH_HEAD.slice(5)]);
-  dp.getRange('A6:A').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(Core.DIRS, true).setAllowInvalid(false).build());
+  dirRule_(dp);
   dp.getRange('C6:C').setNumberFormat('HH:mm');
   if (dp.getRange('A6:E').getValues().every(r => r.every(c => c === ''))) dp.getRange('A6:E6').setValues([['왕복', '버스', '9:30', '수원', '']]);
   dp.getRange('F6').setFormula(Core.DISPATCH_COUNT_FORMULA);

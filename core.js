@@ -47,7 +47,9 @@
     return pad(h) + ':' + m[3];
   }
 
-  const DIR = { '왕복': 'round', '수련회장으로': 'go', '수원역/천안아산역으로': 'back' };
+  // 시트 방향 칸에 쓰는 이름(DIRS). 예전 이름도 계속 읽는다
+  const DIRS = ['왕복', '편도(가는 편)', '편도(오는 편)'];
+  const DIR = { '왕복': 'round', '편도(가는 편)': 'go', '편도(오는 편)': 'back', '수련회장으로': 'go', '수원역/천안아산역으로': 'back' };
   const LABELS = { start: '신청 접수 시작', end: '신청 마감', hold: '자리 잡아 두는 시간(분)', notice: '신청 시작 공지', signupOn: '이동 신청 열기', surveyOn: '탑승 여부 조사 열기' };
   const SELF = { id: '자차', dir: 'both', kind: '자차', time: '', place: '', cap: null };
 
@@ -350,5 +352,5 @@
 
   const campusList = people => Array.from(new Set(people.map(p => str(p.campus)).filter(Boolean))).sort();
 
-  return { DEFAULT_NOTICE, NOTICE_MAX, checkSlot, checkSettings, adminView, safe, SURVEY_HEAD, SURVEY_CHOICES, checkSurvey, surveyRow, parseSurvey, surveySummary, campusList, DIRS: Object.keys(DIR), LABELS, SIGNUP_HEAD, importSource, rosterFormula, ROSTER_INFO_HEAD, ROSTER_INFO_FORMULA, DISPATCH_HEAD, DISPATCH_COUNT_FORMULA, DISPATCH_LEFT_FORMULA, mergeNote, parseSignups, findPerson, noteFor, sheetLabel, signupRow, mySignup, identifyView, statusView, seatsLeft, takeHold, dropHolds, checkSubmit, pruneHolds, digits, personKey, isRegistered, parseRoster, matchPeople, hhmm, parseDispatch, optionLabel, periodState, findOption };
+  return { DEFAULT_NOTICE, NOTICE_MAX, checkSlot, checkSettings, adminView, safe, SURVEY_HEAD, SURVEY_CHOICES, checkSurvey, surveyRow, parseSurvey, surveySummary, campusList, DIRS, LABELS, SIGNUP_HEAD, importSource, rosterFormula, ROSTER_INFO_HEAD, ROSTER_INFO_FORMULA, DISPATCH_HEAD, DISPATCH_COUNT_FORMULA, DISPATCH_LEFT_FORMULA, mergeNote, parseSignups, findPerson, noteFor, sheetLabel, signupRow, mySignup, identifyView, statusView, seatsLeft, takeHold, dropHolds, checkSubmit, pruneHolds, digits, personKey, isRegistered, parseRoster, matchPeople, hhmm, parseDispatch, optionLabel, periodState, findOption };
 });

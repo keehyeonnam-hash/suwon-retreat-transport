@@ -281,7 +281,8 @@ assert.strictEqual(C.parseDispatch([['방향', '정원'], ['왕복', '']]).optio
   assert.ok(C.DISPATCH_COUNT_FORMULA.includes('TRIM(A6:A)&"|"&TRIM(B6:B)&"|"&IF(C6:C="", "", IFERROR(TEXT(C6:C, "HH:mm"), ""))&"|"&TRIM(D6:D)'));
   assert.ok(C.DISPATCH_COUNT_FORMULA.includes("COUNTIFS('버스 신청'!O2:O, id, '버스 신청'!I2:I, \"<>취소\")+IF(TRIM(A6:A)=\"왕복\", 0, COUNTIFS('버스 신청'!P2:P"));
   for (const x of [C.ROSTER_INFO_FORMULA, C.DISPATCH_COUNT_FORMULA, C.DISPATCH_LEFT_FORMULA]) assert.strictEqual((x.match(/\(/g) || []).length, (x.match(/\)/g) || []).length);
-  assert.deepStrictEqual(C.DIRS, ['왕복', '수련회장으로', '수원역/천안아산역으로']);
+  assert.deepStrictEqual(C.DIRS, ['왕복', '편도(가는 편)', '편도(오는 편)']);
+  assert.equal(C.parseDispatch([['방향', '수단', '출발 시각', '출발 장소', '정원'], ['편도(가는 편)', '버스', '9:30', '수원역', ''], ['편도(오는 편)', '버스', '12:30', '수원역', '']]).options.map(o => o.dir).join(), 'go,back,both');
 }
 // 버스 신청 B가 숫자로 바뀌어도 연락처는 C 열쇠에서
 assert.strictEqual(C.parseSignups([[], ['김신규', 1012345678, '김신규|01012345678']])[0].phone, '01012345678');

@@ -22,7 +22,7 @@ function fake(opts) {
   } };
 }
 (async () => {
-  for (const [row, dir] of [[['수련회장으로', '셔틀', '10:00', '천안아산', 5], 'go'], [['왕복', '버스', '9:30', '수원', 5], 'round'], [['수원역/천안아산역으로', '셔틀', '11:00', '수원', 5], 'back']]) {
+  for (const [row, dir] of [[['편도(가는 편)', '셔틀', '10:00', '천안아산', 5], 'go'], [['왕복', '버스', '9:30', '수원', 5], 'round'], [['수원역/천안아산역으로', '셔틀', '11:00', '수원', 5], 'back']]) {
     const f = fake([row]);
     const r = await rush(f.post, f.d.options.find(o => o.dir === dir).id, 40, { nap: 5 });
     assert.deepStrictEqual([r.success, r.full, r.cap], [5, 35, 5], dir + ' ' + JSON.stringify(r));
