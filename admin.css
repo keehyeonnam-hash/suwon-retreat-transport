@@ -46,6 +46,7 @@ hr { border: 0; border-top: 1px solid var(--line); width: 100%; margin: 0; }
 .slot .btns { display: flex; gap: 6px; grid-row: 1; grid-column: 2; }
 .slot .btn.del { color: var(--danger); }
 .slot > .hint { grid-column: 1 / -1; }
+.slot .bad-dir { grid-column: 1 / -1; font-size: 13px; font-style: normal; font-weight: 700; color: var(--danger); }
 dialog { border: 0; border-radius: 20px; padding: 18px; width: min(92vw, 420px); color: var(--ink); font-family: var(--sans); box-shadow: var(--shadow); }
 dialog::backdrop { background: rgba(43,37,96,.4); }
 dialog form { display: flex; flex-direction: column; gap: 12px; }
