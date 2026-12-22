@@ -149,7 +149,7 @@ function modeOf(sg) {
 const keepOther = sd => { const id = S.signup && S.signup[sd]; return id && findOpt(id) && !isRound(id) ? id : SELF; };
 
 function kindNext() {
-  if (!S.mode) return;
+  if (!S.mode || app.querySelector('#b-kindNext[disabled]')) return;
   // 종류를 바꾸면 그 종류에 없는 편은 비운다(왕복을 풀면 반대쪽도 풀린다)
   ['go', 'back'].forEach(sd => { const id = S.sel[sd]; if (id && id !== SELF && !(S.mode === 'round' && isRound(id)) && !modeOpts(sd).some(o => o.id === id)) drop(sd); });
   S.side = S.mode === 'back' ? 'back' : 'go';
@@ -541,11 +541,15 @@ const VIEW = {
       <div class="home-btns">${signup}${survey}${btn('lookup', '내 신청 보기', 'btn soft')}</div>`;
   },
   kind: () => {
-    const choice = (act, v, on, name, sub) => `<button type="button" id="b-${act}-${v}" class="origin${on ? ' on' : ''}" data-act="${act}" data-v="${v}" aria-pressed="${on}"><span class="o-name">${name}</span><span class="o-sub">${sub}</span></button>`;
+    // 편이 없는 종류는 고를 수 없게(막다른 화면 방지)
+    const has = { round: sideOpts('go').length > 0, go: sideOpts('go').some(o => o.dir === 'go'), back: sideOpts('back').length > 0 };
+    has.one = has.go || has.back;
+    const choice = (act, v, on, name, sub, ok) => `<button type="button" id="b-${act}-${v}" class="origin${on && ok ? ' on' : ''}" data-act="${act}" data-v="${v}" aria-pressed="${on && ok}"${ok ? '' : ' disabled'}><span class="o-name">${name}</span><span class="o-sub">${ok ? sub : '아직 탈 수 있는 편이 없어요'}</span></button>`;
+    const ready = S.mode && (S.mode === 'round' ? has.round : has[S.mode]);
     return `${topBar('이동 신청')}${steps(1)}${h1('어떻게 타세요?')}${msgBox()}
-      <div class="origins" role="group" aria-label="왕복 또는 편도">${choice('trip', 'round', S.trip === 'round', '왕복', `${DAY.go} 가고 ${DAY.back} 와요`)}${choice('trip', 'one', S.trip === 'one', '편도', '하루만 타요')}</div>
-      ${S.trip === 'one' ? `<p class="hint">어느 날 타세요?</p><div class="origins" role="group" aria-label="편도 타는 날">${choice('day', 'go', S.mode === 'go', '가는 날', `${DAY.go} 수련회장으로`)}${choice('day', 'back', S.mode === 'back', '오는 날', `${DAY.back} 수련회장에서`)}</div>` : ''}
-      ${grow}${primary('kindNext', '다음', S.mode ? '' : ' disabled')}`;
+      <div class="origins" role="group" aria-label="왕복 또는 편도">${choice('trip', 'round', S.trip === 'round', '왕복', `${DAY.go} 가고 ${DAY.back} 와요`, has.round)}${choice('trip', 'one', S.trip === 'one', '편도', '하루만 타요', has.one)}</div>
+      ${S.trip === 'one' && has.one ? `<p class="hint">어느 날 타세요?</p><div class="origins" role="group" aria-label="편도 타는 날">${choice('day', 'go', S.mode === 'go', '가는 날', `${DAY.go} 수련회장으로`, has.go)}${choice('day', 'back', S.mode === 'back', '오는 날', `${DAY.back} 수련회장에서`, has.back)}</div>` : ''}
+      ${grow}${primary('kindNext', '다음', ready ? '' : ' disabled')}`;
   },
   depart: () => {
     const sd = S.side, list = places(sd), pl = S.place[sd];

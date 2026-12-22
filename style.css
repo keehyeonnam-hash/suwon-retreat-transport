@@ -92,6 +92,7 @@ h2 { margin: 0; font-size: 18px; font-weight: 700; }
 /* 출발지 */
 .origins { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .origin { min-height: 84px; border: 2px solid transparent; border-radius: 20px; background: rgba(255,255,255,.75); color: var(--ink); text-align: left; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; cursor: pointer; }
+.origin:disabled { opacity: .55; cursor: not-allowed; }
 .origin.on { border-color: var(--ink); background: #fff; }
 .origin.self { min-height: 52px; text-align: center; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; }
 .o-name { font-size: 17px; font-weight: 700; }
