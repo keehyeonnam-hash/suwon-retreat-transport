@@ -51,5 +51,7 @@ dialog { border: 0; border-radius: 20px; padding: 18px; width: min(92vw, 420px);
 dialog::backdrop { background: rgba(43,37,96,.4); }
 dialog form { display: flex; flex-direction: column; gap: 12px; }
 dialog .acts { display: flex; gap: 8px; justify-content: flex-end; }
-#busy-bar { position: fixed; inset: 0 0 auto 0; height: 3px; background: var(--time); }
+.toast { position: fixed; left: 50%; bottom: 24px; z-index: 7; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; background: var(--ink); color: #fff; font-weight: 700; padding: 12px 20px; border-radius: 999px; box-shadow: var(--shadow); transition: opacity .2s, transform .2s; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
 @media (max-width: 480px) { .brow { grid-template-columns: 108px minmax(0, 1fr) 28px; } .two { grid-template-columns: 1fr; } }

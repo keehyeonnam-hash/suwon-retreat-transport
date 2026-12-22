@@ -19,7 +19,7 @@ async function send(body) {
 }
 async function api(body) {
   const until = Date.now() + 240000;
-  S.pending = true; $('busy-bar').hidden = false;
+  S.pending = true; busy(true);
   try {
     for (;;) {
       try {
@@ -30,7 +30,19 @@ async function api(body) {
       if (Date.now() > until) return { netFail: true };
       await sleep(2000 + Math.random() * 3000);
     }
-  } finally { S.pending = false; $('busy-bar').hidden = true; }
+  } finally { S.pending = false; busy(false); }
+}
+// 기다리는 동안 가운데 스피너, 저장이 끝나면 아래 알림(2.5초)
+function busy(on) {
+  const b = $('busy');
+  b.classList.toggle('on', on);
+  b.innerHTML = on ? '<span class="busy-card"><span class="spinner" aria-hidden="true"></span><span>잠시만 기다려 주세요</span></span>' : '';
+}
+let toastTimer;
+function toast(text) {
+  const el = $('toast');
+  el.textContent = text; el.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.classList.remove('on'); el.textContent = ''; }, 2500);
 }
 const failMsg = r => (r.locked ? MSG.locked : r.badCode ? MSG.bad : r.server ? MSG.server : MSG.net);
 
@@ -55,7 +67,7 @@ async function save(body) {
   else if (r.ok !== true) msg = r.reason === 'noSlots' ? MSG.noSlots : '저장하지 못했어요 (' + (r.reason || '알 수 없음') + ')';
   if (r.netFail) { S.msg = msg; render(); return false; }
   await load();
-  if (msg) { S.msg = msg; render(); }
+  if (msg) { S.msg = msg; render(); } else toast(body.action === 'adminSlotDelete' ? '지웠어요' : '저장했어요');
   return !msg;
 }
 
@@ -135,15 +147,15 @@ async function saveSlot(form, row) {
   const d = Object.fromEntries(new FormData(form));
   const body = { action: 'adminSlot', dir: d.dir, kind: d.kind, time: d.time, place: d.place, cap: d.cap };
   if (row) body.row = Number(row);
-  const btn = form.querySelector('.main'); if (btn) btn.disabled = true; // 응답을 기다리는 동안 두 번 누르기 막기
+  if (dlg.open) dlg.close(); // 창은 화면 맨 위층이라 열어 두면 스피너가 가려진다. 칸 오류면 아래에서 다시 연다
   const r = await api(body);
   const f = r.reason && r.reason.slice(4);
   if (r.ok === false && FIELDS.includes(f)) { slotDialog(row ? { row: Number(row), count: Number(form.dataset.count) } : null, { [f]: 1 }, { dir: d.dir, kind: d.kind, time: d.time, place: d.place, cap: d.cap === '' ? null : d.cap }); return; }
-  dlg.close();
   if (r.badCode || r.locked) { sessionStorage.removeItem(KEY); S.st = null; S.msg = failMsg(r); return render(); }
   if (r.netFail) { S.msg = failMsg(r); return render(); }
   if (r.ok !== true) { S.msg = '저장하지 못했어요 (' + (r.reason || '알 수 없음') + ')'; return load().then(() => { S.msg = '저장하지 못했어요 (' + (r.reason || '알 수 없음') + ')'; render(); }); }
   await load();
+  toast('저장했어요');
 }
 
 document.addEventListener('submit', async e => {
