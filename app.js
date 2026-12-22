@@ -35,7 +35,9 @@ sessionStorage.setItem('token', TOKEN);
 // ===== 상태 =====
 // 이름·연락처·뒷자리는 저장하지 않고 메모리에만 둔다(새로고침하면 첫 화면부터)
 const S = {
-  screen: 'loading', // setup|error|home|survey|thanks|depart|times|passenger|ticket|lookup
+  screen: 'loading', // setup|error|home|survey|thanks|kind|depart|times|passenger|ticket|lookup
+  trip: null,        // 'round' 왕복 | 'one' 편도
+  mode: null,        // 'round' 왕복 | 'go' 가는 날만 | 'back' 오는 날만
   side: 'go',        // depart·times 화면이 다루는 방향
   status: null,      // status 응답
   who: null,         // 서버에 보내는 본인 정보: 내 신청 보기로 확인했으면 {name,last4,campus}, 신청했으면 {name,phone}
@@ -56,7 +58,9 @@ const isOpen = () => !!S.status && !!S.status.signupOpen;
 const mine = (side, id) => !!S.signup && S.signup[side] === id;
 // 그 방향에서 고를 수 있는 버스·셔틀(자차 빼고). 오는 길 목록에 왕복은 없다(가는 길에서 고른다)
 const sideOpts = side => opts().filter(o => o.dir !== 'both' && (side === 'go' ? o.labelGo : o.labelBack && o.dir !== 'round'));
-const places = side => Array.from(new Set(sideOpts(side).map(o => o.place)));
+// 고른 종류에 맞는 편: 왕복은 지금처럼(가는 길 왕복·편도, 오는 길 편도), 편도는 그 날 편도만
+const modeOpts = side => sideOpts(side).filter(o => S.mode === 'round' || o.dir === side);
+const places = side => Array.from(new Set(modeOpts(side).map(o => o.place)));
 const placeOf = id => { const o = findOpt(id); return !o ? null : o.dir === 'both' ? SELF : o.place; };
 
 function drop(side) {
@@ -130,7 +134,26 @@ async function startSignup() {
   S.exp = { go: null, back: null };
   S.place = { go: placeOf(S.sel.go), back: placeOf(S.sel.back) };
   S.side = 'go'; S.done = false;
+  S.mode = S.signup ? modeOf(S.signup) : null; S.trip = S.mode ? (S.mode === 'round' ? 'round' : 'one') : null;
   if (!S.signup) { S.msgTitle = '신청 전에 확인해 주세요'; S.msg = (S.status && S.status.notice) || Core.DEFAULT_NOTICE + ' 자리는 고른 뒤 ' + ((S.status && S.status.holdMin) || 5) + '분 동안 잡아 둬요.'; }
+  go('kind');
+}
+
+// 지금 신청이 어떤 종류인지: 한쪽만 버스면 그 날 편도
+function modeOf(sg) {
+  const bus = id => !!id && id !== SELF;
+  return bus(sg.go) && !bus(sg.back) ? 'go' : !bus(sg.go) && bus(sg.back) ? 'back' : 'round';
+}
+
+// 편도: 안 타는 날은 예전 신청의 편도가 있으면 그대로 두고(편도 추가), 없으면 자차(각자 이동)
+const keepOther = sd => { const id = S.signup && S.signup[sd]; return id && findOpt(id) && !isRound(id) ? id : SELF; };
+
+function kindNext() {
+  if (!S.mode) return;
+  // 종류를 바꾸면 그 종류에 없는 편은 비운다(왕복을 풀면 반대쪽도 풀린다)
+  ['go', 'back'].forEach(sd => { const id = S.sel[sd]; if (id && id !== SELF && !(S.mode === 'round' && isRound(id)) && !modeOpts(sd).some(o => o.id === id)) drop(sd); });
+  S.side = S.mode === 'back' ? 'back' : 'go';
+  if (!S.place[S.side] || S.place[S.side] === SELF) S.place[S.side] = placeOf(S.sel[S.side]);
   go('depart');
 }
 
@@ -162,6 +185,7 @@ async function pick(side, id) {
 
 function advance(side) {
   S.msg = '';
+  if (S.mode !== 'round') { const o = OTHER[side]; S.sel[o] = keepOther(o); S.exp[o] = null; return go('passenger'); }
   if (side === 'go' && !isRound(S.sel.go)) { S.side = 'back'; if (!S.place.back) S.place.back = placeOf(S.sel.back); return go('depart'); }
   go('passenger');
 }
@@ -170,12 +194,13 @@ function advance(side) {
 function back() {
   const sc = S.screen, sd = S.side;
   if (sc === 'times') return go('depart');
-  if (sc === 'depart' && sd === 'back') { S.side = 'go'; return go(S.place.go === SELF ? 'depart' : 'times'); }
+  if (sc === 'depart' && sd === 'back' && S.mode === 'round') { S.side = 'go'; return go('times'); }
+  if (sc === 'depart') return go('kind');
   if (sc === 'passenger') {
-    S.side = isRound(S.sel.go) ? 'go' : 'back';
-    return go(S.place[S.side] === SELF ? 'depart' : 'times');
+    S.side = S.mode === 'round' ? (isRound(S.sel.go) ? 'go' : 'back') : S.mode;
+    return go('times');
   }
-  if (sc === 'depart') releaseAll();
+  if (sc === 'kind') releaseAll();
   go(S.signup && S.who ? 'ticket' : 'home');
 }
 
@@ -336,7 +361,7 @@ async function refresh() {
 }
 
 // 1초마다 남은 시간, 신청 흐름에서는 10초마다 남은 자리
-const FLOW = ['depart', 'times', 'passenger'];
+const FLOW = ['kind', 'depart', 'times', 'passenger'];
 let ticks = 0;
 setInterval(() => {
   if (!FLOW.includes(S.screen)) return;
@@ -368,7 +393,9 @@ const ACT = {
   back,
   place: v => { S.place[S.side] = v; render(); },
   timetable: () => { if (S.place[S.side]) go('times'); },
-  self: async () => { const sd = S.side; if (S.sel[sd] === SELF || await pick(sd, SELF)) advance(sd); },
+  trip: v => { S.trip = v; S.mode = v === 'round' ? 'round' : S.mode === 'round' ? null : S.mode; render(); },
+  day: v => { S.mode = v; render(); },
+  kindNext,
   pick: v => pick(S.side, v),
   next: () => { const o = findOpt(S.sel[S.side]); if (o && placeOf(o.id) === S.place[S.side]) advance(S.side); },
   campus: v => lookup(Object.assign({}, S.ambiguous.w, { campus: v })),
@@ -449,7 +476,7 @@ function digitBoxes(p, label) {
 }
 
 function originBtn(side, place) {
-  const list = sideOpts(side).filter(o => o.place === place);
+  const list = modeOpts(side).filter(o => o.place === place);
   const kinds = Array.from(new Set(list.map(kindOf))).join('·');
   const sub = list.length === 1 ? `${kinds} · ${timeOf(list[0], side)}` : `${kinds} · 시간 ${list.length}개`;
   const on = S.place[side] === place;
@@ -479,8 +506,8 @@ function legSummary(side) {
   const o = findOpt(S.sel[side]);
   if (!o) return '';
   const [from, to] = routeOf(o, side);
-  const route = o.dir === 'both' ? '자차로 각자 이동' : `${esc(from)} → ${esc(to)} <span class="num">${timeOf(o, side) === '미정' ? '시간 미정' : esc(timeOf(o, side))}</span>`;
-  return `<div class="sum-row"><div><span class="label">${SIDE[side]} · ${DAY[side]}</span><span class="route">${route}</span></div>${chip(kindOf(o))}</div>`;
+  const route = o.dir === 'both' ? '버스 신청 안 해요 (각자 이동)' : `${esc(from)} → ${esc(to)} <span class="num">${timeOf(o, side) === '미정' ? '시간 미정' : esc(timeOf(o, side))}</span>`;
+  return `<div class="sum-row"><div><span class="label">${SIDE[side]} · ${DAY[side]}</span><span class="route">${route}</span></div>${o.dir === 'both' ? '' : chip(kindOf(o))}</div>`;
 }
 
 function ticketLeg(side, last) {
@@ -488,9 +515,9 @@ function ticketLeg(side, last) {
   const cls = side === 'go' ? 'tk tk-top' : 'tk tk-mid';
   if (!l) return `<div class="${cls}"><div class="tk-head"><span>${DAY[side]} ${SIDE[side]}</span></div><p class="warn">${isOpen() ? MSG.changed : '배차가 바뀌었어요. ' + MSG.contact}</p></div>`;
   const self = l.route === '각자 이동';
-  const [from, to] = self ? ['자차', '각자 이동'] : l.route.split(' → ');
+  const [from, to] = self ? ['각자 이동', ''] : l.route.split(' → ');
   const time = self ? '' : /^\d/.test(l.time) ? l.time + ' 출발' : l.time;
-  return `<div class="${cls}"><div class="tk-head"><span>${DAY[side]} ${SIDE[side]}</span>${chip((o && o.dir === 'round' ? '왕복 ' : '') + l.mode)}</div>
+  return `<div class="${cls}"><div class="tk-head"><span>${DAY[side]} ${SIDE[side]}</span>${self ? chip('버스 신청 안 함') : chip((o && o.dir === 'round' ? '왕복 ' : '') + l.mode)}</div>
     <div class="leg"><div class="end"><span class="place">${esc(from)}</span>${time ? `<span class="sub">${esc(time)}</span>` : ''}</div>
     ${self ? '' : `<svg class="tline" height="12" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><path d="M2 6h92" stroke-width="2" stroke-dasharray="4 5"/><circle cx="2" cy="6" r="3"/><circle class="dot" cx="96" cy="6" r="4" stroke-width="2"/></svg>
     <span class="place">${esc(to)}</span>`}</div></div>`;
@@ -513,30 +540,36 @@ const VIEW = {
       ${msgBox()}${grow}
       <div class="home-btns">${signup}${survey}${btn('lookup', '내 신청 보기', 'btn soft')}</div>`;
   },
+  kind: () => {
+    const choice = (act, v, on, name, sub) => `<button type="button" id="b-${act}-${v}" class="origin${on ? ' on' : ''}" data-act="${act}" data-v="${v}" aria-pressed="${on}"><span class="o-name">${name}</span><span class="o-sub">${sub}</span></button>`;
+    return `${topBar('이동 신청')}${steps(1)}${h1('어떻게 타세요?')}${msgBox()}
+      <div class="origins" role="group" aria-label="왕복 또는 편도">${choice('trip', 'round', S.trip === 'round', '왕복', `${DAY.go} 가고 ${DAY.back} 와요`)}${choice('trip', 'one', S.trip === 'one', '편도', '하루만 타요')}</div>
+      ${S.trip === 'one' ? `<p class="hint">어느 날 타세요?</p><div class="origins" role="group" aria-label="편도 타는 날">${choice('day', 'go', S.mode === 'go', '가는 날', `${DAY.go} 수련회장으로`)}${choice('day', 'back', S.mode === 'back', '오는 날', `${DAY.back} 수련회장에서`)}</div>` : ''}
+      ${grow}${primary('kindNext', '다음', S.mode ? '' : ' disabled')}`;
+  },
   depart: () => {
     const sd = S.side, list = places(sd), pl = S.place[sd];
-    const o1 = pl && pl !== SELF ? sideOpts(sd).find(o => o.place === pl) : null;
+    const o1 = pl && pl !== SELF ? modeOpts(sd).find(o => o.place === pl) : null;
     const [from, to] = sd === 'go' ? [pl || '골라 주세요', '수련회장'] : ['수련회장', pl || '골라 주세요'];
     const row = (icon, k, v, extra) => `<div class="info-row">${icon}<div><span class="k">${k}</span><span class="v">${esc(v)}</span></div>${extra || ''}</div>`;
     const DOT = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="currentColor"/></svg>';
     const PIN = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.2"/></svg>';
     const CAL = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
-    const ready = pl && (pl === SELF || list.includes(pl));
-    return `${topBar(sd === 'go' ? '가는 길' : '오는 길')}${steps(sd === 'go' ? 1 : 3)}
+    const ready = pl && list.includes(pl);
+    return `${topBar(sd === 'go' ? '가는 길' : '오는 길')}${steps(2)}
       ${h1(sd === 'go' ? '어디서 출발하세요?' : '어디로 돌아가세요?')}${msgBox()}
       <div class="card info">${row(DOT, '출발', from, o1 && sd === 'go' ? chip(kindOf(o1)) : '')}<hr>${row(PIN, '도착', to, o1 && sd === 'back' ? chip(kindOf(o1)) : '')}<hr>${row(CAL, sd === 'go' ? '가는 날' : '오는 날', LONG_DAY[sd])}</div>
-      ${list.length ? `<div class="origins">${list.map(p => originBtn(sd, p)).join('')}</div>` : ''}
-      <button type="button" id="b-place-${SELF}" class="origin self${pl === SELF ? ' on' : ''}" data-act="place" data-v="${SELF}" aria-pressed="${pl === SELF}">자차로 ${sd === 'go' ? '갈게요' : '올게요'}</button>
+      ${list.length ? `<div class="origins">${list.map(p => originBtn(sd, p)).join('')}</div>` : `<p class="card pad">${sd === 'go' ? '가는' : '오는'} 날 탈 수 있는 편이 아직 없어요. 뒤로 가서 다른 종류를 골라 주세요.</p>`}
       ${grow}
-      ${pl === SELF ? primary('self', sd === 'go' ? '오는 길 고르기' : '다음') : primary('timetable', '시간표 보기', ready ? '' : ' disabled')}`;
+      ${primary('timetable', '시간표 보기', ready ? '' : ' disabled')}`;
   },
   times: () => {
     const sd = S.side, pl = S.place[sd];
-    const list = sideOpts(sd).filter(o => o.place === pl);
+    const list = modeOpts(sd).filter(o => o.place === pl);
     const o = findOpt(S.sel[sd]);
     const ok = o && placeOf(o.id) === pl;
-    const label = sd === 'go' && !(o && o.dir === 'round') ? '오는 편 고르기' : '다음';
-    return `${topBar(`${SIDE[sd]} · ${DAY[sd]}`)}${steps(sd === 'go' ? 2 : 3)}
+    const label = S.mode === 'round' && sd === 'go' && !(o && o.dir === 'round') ? '오는 편 고르기' : '다음';
+    return `${topBar(`${SIDE[sd]} · ${DAY[sd]}`)}${steps(3)}
       ${h1(sd === 'go' ? `${esc(pl)} → 수련회장` : `수련회장 → ${esc(pl)}`, 'md')}${msgBox()}
       ${list.length ? list.map(x => optCard(x, sd)).join('') : '<p class="card pad">이 출발지의 편이 없어졌어요. 뒤로 가서 다시 골라 주세요.</p>'}
       ${grow}${primary('next', label, ok ? '' : ' disabled')}`;
