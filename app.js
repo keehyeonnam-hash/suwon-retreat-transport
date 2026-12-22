@@ -36,8 +36,8 @@ sessionStorage.setItem('token', TOKEN);
 // 이름·연락처·뒷자리는 저장하지 않고 메모리에만 둔다(새로고침하면 첫 화면부터)
 const S = {
   screen: 'loading', // setup|error|home|survey|thanks|kind|depart|times|passenger|ticket|lookup
-  trip: null,        // 'round' 왕복 | 'one' 편도
-  mode: null,        // 'round' 왕복 | 'go' 가는 날만 | 'back' 오는 날만
+  trip: null,        // 'round' 왕복 | 'one' 편도 | 'self' 개별 이동
+  mode: null,        // 'round' 왕복 | 'go' 가는 날만 | 'back' 오는 날만 | 'self' 버스 안 탐
   side: 'go',        // depart·times 화면이 다루는 방향
   status: null,      // status 응답
   who: null,         // 서버에 보내는 본인 정보: 내 신청 보기로 확인했으면 {name,last4,campus}, 신청했으면 {name,phone}
@@ -134,7 +134,7 @@ async function startSignup() {
   S.exp = { go: null, back: null };
   S.place = { go: placeOf(S.sel.go), back: placeOf(S.sel.back) };
   S.side = 'go'; S.done = false;
-  S.mode = S.signup ? modeOf(S.signup) : null; S.trip = S.mode ? (S.mode === 'round' ? 'round' : 'one') : null;
+  S.mode = S.signup ? modeOf(S.signup) : null; S.trip = S.mode ? (S.mode === 'go' || S.mode === 'back' ? 'one' : S.mode) : null;
   if (!S.signup) { S.msgTitle = '신청 전에 확인해 주세요'; S.msg = (S.status && S.status.notice) || Core.DEFAULT_NOTICE + ' 자리는 고른 뒤 ' + ((S.status && S.status.holdMin) || 5) + '분 동안 잡아 둬요.'; }
   go('kind');
 }
@@ -142,7 +142,7 @@ async function startSignup() {
 // 지금 신청이 어떤 종류인지: 한쪽만 버스면 그 날 편도
 function modeOf(sg) {
   const bus = id => !!id && id !== SELF;
-  return bus(sg.go) && !bus(sg.back) ? 'go' : !bus(sg.go) && bus(sg.back) ? 'back' : 'round';
+  return bus(sg.go) && !bus(sg.back) ? 'go' : !bus(sg.go) && bus(sg.back) ? 'back' : bus(sg.go) ? 'round' : 'self';
 }
 
 // 편도: 안 타는 날은 예전 신청의 편도가 있으면 그대로 두고(편도 추가), 없으면 개별 이동
@@ -150,6 +150,8 @@ const keepOther = sd => { const id = S.signup && S.signup[sd]; return id && find
 
 function kindNext() {
   if (!S.mode || app.querySelector('#b-kindNext[disabled]')) return;
+  // 개별 이동: 잡은 자리를 풀고 바로 탑승자 정보로
+  if (S.mode === 'self') { releaseAll(); S.sel = { go: SELF, back: SELF }; S.place = { go: SELF, back: SELF }; return go('passenger'); }
   // 종류를 바꾸면 그 종류에 없는 편은 비운다(왕복을 풀면 반대쪽도 풀린다)
   ['go', 'back'].forEach(sd => { const id = S.sel[sd]; if (id && id !== SELF && !(S.mode === 'round' && isRound(id)) && !modeOpts(sd).some(o => o.id === id)) drop(sd); });
   S.side = S.mode === 'back' ? 'back' : 'go';
@@ -196,6 +198,7 @@ function back() {
   if (sc === 'times') return go('depart');
   if (sc === 'depart' && sd === 'back' && S.mode === 'round') { S.side = 'go'; return go('times'); }
   if (sc === 'depart') return go('kind');
+  if (sc === 'passenger' && S.mode === 'self') return go('kind');
   if (sc === 'passenger') {
     S.side = S.mode === 'round' ? (isRound(S.sel.go) ? 'go' : 'back') : S.mode;
     return go('times');
@@ -393,7 +396,7 @@ const ACT = {
   back,
   place: v => { S.place[S.side] = v; render(); },
   timetable: () => { if (S.place[S.side]) go('times'); },
-  trip: v => { S.trip = v; S.mode = v === 'round' ? 'round' : S.mode === 'round' ? null : S.mode; render(); },
+  trip: v => { S.trip = v; S.mode = v !== 'one' ? v : S.mode === 'go' || S.mode === 'back' ? S.mode : null; render(); },
   day: v => { S.mode = v; render(); },
   kindNext,
   pick: v => pick(S.side, v),
@@ -548,9 +551,10 @@ const VIEW = {
     const has = { round: sideOpts('go').length > 0, go: sideOpts('go').some(o => o.dir === 'go'), back: sideOpts('back').length > 0 };
     has.one = has.go || has.back;
     const choice = (act, v, on, name, sub, ok) => `<button type="button" id="b-${act}-${v}" class="origin${on && ok ? ' on' : ''}" data-act="${act}" data-v="${v}" aria-pressed="${on && ok}"${ok ? '' : ' disabled'}><span class="o-name">${name}</span><span class="o-sub">${ok ? sub : '아직 탈 수 있는 편이 없어요'}</span></button>`;
+    has.self = true;
     const ready = S.mode && (S.mode === 'round' ? has.round : has[S.mode]);
     return `${topBar('이동 신청')}${steps(1)}${h1('어떻게 타세요?')}${msgBox()}
-      <div class="origins" role="group" aria-label="왕복 또는 편도">${choice('trip', 'round', S.trip === 'round', '왕복', `${DAY.go} 가고 ${DAY.back} 와요`, has.round)}${choice('trip', 'one', S.trip === 'one', '편도', '하루만 타요', has.one)}</div>
+      <div class="origins" role="group" aria-label="왕복, 편도 또는 개별 이동">${choice('trip', 'round', S.trip === 'round', '왕복', `${DAY.go} 가고 ${DAY.back} 와요`, has.round)}${choice('trip', 'one', S.trip === 'one', '편도', '하루만 타요', has.one)}${choice('trip', 'self', S.trip === 'self', '개별 이동', '버스·셔틀 안 타요', true)}</div>
       ${S.trip === 'one' && has.one ? `<p class="hint">어느 날 타세요?</p><div class="origins" role="group" aria-label="편도 타는 날">${choice('day', 'go', S.mode === 'go', '가는 날', `${DAY.go} 수련회장으로`, has.go)}${choice('day', 'back', S.mode === 'back', '오는 날', `${DAY.back} 수련회장에서`, has.back)}</div>` : ''}
       ${grow}${primary('kindNext', '다음', ready ? '' : ' disabled')}`;
   },
