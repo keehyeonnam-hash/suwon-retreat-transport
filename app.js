@@ -554,7 +554,7 @@ const VIEW = {
     has.self = true;
     const ready = S.mode && (S.mode === 'round' ? has.round : has[S.mode]);
     return `${topBar('이동 신청')}${steps(1)}${h1('어떻게 타세요?')}${msgBox()}
-      <div class="origins" role="group" aria-label="왕복, 편도 또는 개별 이동">${choice('trip', 'round', S.trip === 'round', '왕복', `${DAY.go} 가고 ${DAY.back} 와요`, has.round)}${choice('trip', 'one', S.trip === 'one', '편도', '하루만 타요', has.one)}${choice('trip', 'self', S.trip === 'self', '개별 이동', '버스·셔틀 안 타요', true)}</div>
+      <div class="origins" role="group" aria-label="왕복, 편도 또는 개별 이동">${choice('trip', 'round', S.trip === 'round', '왕복', `${DAY.go} 가고 ${DAY.back} 와요`, has.round)}${choice('trip', 'one', S.trip === 'one', '편도', '하루만 타요', has.one)}${choice('trip', 'self', S.trip === 'self', '개별 이동', '버스 안 타요', true)}</div>
       ${S.trip === 'one' && has.one ? `<p class="hint">어느 날 타세요?</p><div class="origins" role="group" aria-label="편도 타는 날">${choice('day', 'go', S.mode === 'go', '가는 날', `${DAY.go} 수련회장으로`, has.go)}${choice('day', 'back', S.mode === 'back', '오는 날', `${DAY.back} 수련회장에서`, has.back)}</div>` : ''}
       ${grow}${primary('kindNext', '다음', ready ? '' : ' disabled')}`;
   },
