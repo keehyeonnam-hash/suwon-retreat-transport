@@ -58,8 +58,8 @@ const isOpen = () => !!S.status && !!S.status.signupOpen;
 const mine = (side, id) => !!S.signup && S.signup[side] === id;
 // 그 방향에서 고를 수 있는 버스·셔틀(자차 빼고). 오는 길 목록에 왕복은 없다(가는 길에서 고른다)
 const sideOpts = side => opts().filter(o => o.dir !== 'both' && (side === 'go' ? o.labelGo : o.labelBack && o.dir !== 'round'));
-// 고른 종류에 맞는 편: 왕복은 지금처럼(가는 길 왕복·편도, 오는 길 편도), 편도는 그 날 편도만
-const modeOpts = side => sideOpts(side).filter(o => S.mode === 'round' || o.dir === side);
+// 고른 종류에 맞는 편: 왕복은 왕복 편만, 편도는 그 날 편도만
+const modeOpts = side => sideOpts(side).filter(o => (S.mode === 'round' ? o.dir === 'round' : o.dir === side));
 const places = side => Array.from(new Set(modeOpts(side).map(o => o.place)));
 const placeOf = id => { const o = findOpt(id); return !o ? null : o.dir === 'both' ? SELF : o.place; };
 
@@ -548,7 +548,7 @@ const VIEW = {
   },
   kind: () => {
     // 편이 없는 종류는 고를 수 없게(막다른 화면 방지)
-    const has = { round: sideOpts('go').length > 0, go: sideOpts('go').some(o => o.dir === 'go'), back: sideOpts('back').length > 0 };
+    const has = { round: sideOpts('go').some(o => o.dir === 'round'), go: sideOpts('go').some(o => o.dir === 'go'), back: sideOpts('back').length > 0 };
     has.one = has.go || has.back;
     const choice = (act, v, on, name, sub, ok) => `<button type="button" id="b-${act}-${v}" class="origin${on && ok ? ' on' : ''}" data-act="${act}" data-v="${v}" aria-pressed="${on && ok}"${ok ? '' : ' disabled'}><span class="o-name">${name}</span><span class="o-sub">${ok ? sub : '아직 탈 수 있는 편이 없어요'}</span></button>`;
     has.self = true;
